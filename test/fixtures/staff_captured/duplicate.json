@@ -1,0 +1,1 @@
+{"timestamp":"2026-11-27T16:44:15.058473900Z","status":400,"code":"REQUEST_ERROR","message":"Vé đã được soát vào cổng lúc 2026-11-27T09:39:49.597317","path":"/api/staff/events/2/check-in","errors":{}}

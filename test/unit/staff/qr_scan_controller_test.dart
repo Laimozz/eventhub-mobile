@@ -1,0 +1,165 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:eventhub_mobile/core/errors/exceptions.dart';
+import 'package:eventhub_mobile/core/network/api_client.dart';
+import 'package:eventhub_mobile/features/auth/domain/models/auth_state.dart';
+import 'package:eventhub_mobile/features/auth/domain/models/user_role.dart';
+import 'package:eventhub_mobile/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:eventhub_mobile/features/staff/data/staff_api_service.dart';
+import 'package:eventhub_mobile/features/staff/data/staff_repository_impl.dart';
+import 'package:eventhub_mobile/features/staff/domain/models/staff_check_in_result.dart';
+import 'package:eventhub_mobile/features/staff/presentation/controllers/qr_scan_controller.dart';
+import '../../support/scanner_fixtures.dart';
+import '../../support/staff_fixtures.dart';
+import '../router/app_router_test.dart' show TestAuth, signed;
+import '../core/network_error_test.dart' show FakeAdapter, response;
+
+void main() {
+  ProviderContainer mount(FixtureStaffRepository repo) {
+    final c = ProviderContainer(overrides: [
+      staffRepositoryProvider.overrideWithValue(repo),
+      authControllerProvider
+          .overrideWith(() => TestAuth(signed(UserRole.staff)))
+    ]);
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  test('burst detection one POST; explicit continue never resends same code',
+      () async {
+    final pending = Completer<StaffCheckInResult>();
+    final repo = FixtureStaffRepository()..submit = (_, __) => pending.future;
+    final c = mount(repo);
+    final n = c.read(qrScanControllerProvider(42).notifier);
+    n.start();
+    final first = n.detect(qaCode);
+    await n.detect(qaCode);
+    n.start();
+    await n.detect(qaCode);
+    expect(repo.submissions, [(42, qaCode)]);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.submitting);
+    pending.complete(checkInResult());
+    await first;
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.success);
+    n.start();
+    await n.detect(qaCode);
+    expect(repo.submissions.length, 1);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.rejected);
+  });
+  for (final status in [400, 401, 403, 404, 409, 500]) {
+    test('HTTP$status classified without automatic retry', () async {
+      final repo = FixtureStaffRepository()
+        ..submit = (_, __) async => throw ServerException(
+            status: status,
+            message: status == 400 ? 'Vé đã được soát' : 'Server rejection');
+      final c = mount(repo);
+      final n = c.read(qrScanControllerProvider(42).notifier);
+      n.start();
+      await n.detect(qaCode);
+      expect(c.read(qrScanControllerProvider(42)).phase,
+          status == 500 ? ScanPhase.unknown : ScanPhase.rejected);
+      expect(repo.submissions.length, 1);
+    });
+  }
+  test('timeout remains UNKNOWN across route owner leave; no POST retry',
+      () async {
+    final repo = FixtureStaffRepository()
+      ..submit = (_, __) async =>
+          throw const NetworkException(NetworkFailureKind.timeout, 'timeout');
+    final c = mount(repo);
+    final n = c.read(qrScanControllerProvider(42).notifier);
+    n.start();
+    await n.detect(qaCode);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.unknown);
+    n.leave();
+    n.start();
+    await n.detect(qaCode);
+    expect(repo.submissions.length, 1);
+  });
+  for (final leave in [false, true]) {
+    test(
+        'late response after ${leave ? 'route leave' : 'logout'} cannot reactivate success',
+        () async {
+      final pending = Completer<StaffCheckInResult>();
+      final repo = FixtureStaffRepository()..submit = (_, __) => pending.future;
+      final c = mount(repo);
+      final n = c.read(qrScanControllerProvider(42).notifier);
+      n.start();
+      final request = n.detect(qaCode);
+      if (leave) {
+        n.leave();
+      } else {
+        (c.read(authControllerProvider.notifier) as TestAuth)
+            .emit(const AuthState.unauthenticated());
+        await c.pump();
+      }
+      pending.complete(checkInResult());
+      await request;
+      expect(c.read(qrScanControllerProvider(42)).phase,
+          leave ? ScanPhase.unknown : ScanPhase.idle);
+    });
+  }
+  test(
+      'legacy/invalid payloads never reach repository and pause ignores detections',
+      () async {
+    final repo = FixtureStaffRepository();
+    final c = mount(repo);
+    final n = c.read(qrScanControllerProvider(42).notifier);
+    for (final raw in ['01234567-89ab-cdef-0123-456789abcdef', '', null]) {
+      n.start();
+      await n.detect(raw);
+      expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.rejected);
+    }
+    n.start();
+    n.pause();
+    await n.detect(qaCode);
+    expect(repo.submissions, isEmpty);
+  });
+  test(
+      'exact POST payload, cookie, CSRF, response and no 401 replay through ApiClient',
+      () async {
+    for (final status in [200, 401]) {
+      final adapter = FakeAdapter((_) async =>
+          response(status == 200 ? jsonEncode(checkInJson()) : '{}', status));
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('http://localhost:8080'),
+          [Cookie('access_token', 'fixture-only')..httpOnly = true]);
+      final refresh = FakeAdapter(
+          (_) async => throw StateError('POST must not replay via refresh'));
+      final client = ApiClient(
+          baseUrl: 'http://localhost:8080',
+          cookieJar: jar,
+          adapter: adapter,
+          refreshAdapter: refresh);
+      addTearDown(client.close);
+      final repo = StaffRepositoryImpl(StaffApiService(client));
+      if (status == 200) {
+        expect((await repo.checkIn(42, qaCode)).ticketType, 'QA General');
+      } else {
+        await expectLater(
+            repo.checkIn(42, qaCode), throwsA(isA<ServerException>()));
+      }
+      expect(adapter.requests.length, 1);
+      final req = adapter.requests.single;
+      expect(req.method, 'POST');
+      expect(req.path, '/api/staff/events/42/check-in');
+      expect(req.headers['X-CSRF-Protection'], '1');
+      expect(req.headers['cookie'], contains('access_token=fixture-only'));
+      expect(refresh.requests, isEmpty);
+      expect(jsonDecode(adapter.bodies.single), {'ticketCode': qaCode});
+    }
+  });
+  test('mismatched successful payload is UNKNOWN, never success', () async {
+    final repo = FixtureStaffRepository()
+      ..submit = (_, __) async =>
+          checkInResult(code: 'EHaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    final c = mount(repo);
+    final n = c.read(qrScanControllerProvider(42).notifier);
+    n.start();
+    await n.detect(qaCode);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.unknown);
+  });
+}

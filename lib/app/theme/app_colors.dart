@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+
+/// Exact Stitch HTML palette; see document17 and assets/fonts/README.md.
+abstract final class AppColors {
+  static const onSecondaryFixedVariant = Color(0xFF004C6E);
+  static const onTertiary = Color(0xFFFFFFFF);
+  static const surfaceLight = Color(0xFFF8FAFC);
+  static const inverseSurface = Color(0xFF2E3133);
+  static const soldOutGray = Color(0xFF94A3B8);
+  static const onSecondaryContainer = Color(0xFF004666);
+  static const surfaceContainerHigh = Color(0xFFE7E8EB);
+  static const secondary = Color(0xFF006591);
+  static const secondaryFixed = Color(0xFFC9E6FF);
+  static const onSurface = Color(0xFF191C1E);
+  static const surfaceContainerHighest = Color(0xFFE1E2E5);
+  static const surfaceTint = Color(0xFF006D3D);
+  static const onTertiaryFixedVariant = Color(0xFF005236);
+  static const tertiaryFixed = Color(0xFF6FFBBE);
+  static const surfaceBright = Color(0xFFF8F9FC);
+  static const inverseOnSurface = Color(0xFFEFF1F3);
+  static const tertiaryFixedDim = Color(0xFF4EDEA3);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const onTertiaryContainer = Color(0xFF004930);
+  static const outlineVariant = Color(0xFFBCCABC);
+  static const surfaceVariant = Color(0xFFE1E2E5);
+  static const inversePrimary = Color(0xFF53DF8F);
+  static const onPrimaryFixed = Color(0xFF00210F);
+  static const onError = Color(0xFFFFFFFF);
+  static const surfaceContainerLowest = Color(0xFFFFFFFF);
+  static const primaryFixed = Color(0xFF72FCA9);
+  static const mintBright = Color(0xFFA7F3D0);
+  static const tertiary = Color(0xFF006C49);
+  static const onSurfaceVariant = Color(0xFF3D4A3F);
+  static const slateSurface = Color(0xFF1E2329);
+  static const surfaceContainerLow = Color(0xFFF2F4F6);
+  static const primaryContainer = Color(0xFF2DC275);
+  static const errorContainer = Color(0xFFFFDAD6);
+  static const error = Color(0xFFBA1A1A);
+  static const surfaceDim = Color(0xFFD8DADD);
+  static const slateSubtle = Color(0xFF333C48);
+  static const onTertiaryFixed = Color(0xFF002113);
+  static const onPrimaryContainer = Color(0xFF004927);
+  static const background = Color(0xFFF8F9FC);
+  static const surface = Color(0xFFF8F9FC);
+  static const outline = Color(0xFF6D7B6F);
+  static const primary = Color(0xFF006D3D);
+  static const onSecondary = Color(0xFFFFFFFF);
+  static const primaryFixedDim = Color(0xFF53DF8F);
+  static const surfaceContainer = Color(0xFFECEEF0);
+  static const onSecondaryFixed = Color(0xFF001E2F);
+  static const secondaryContainer = Color(0xFF39B8FD);
+  static const secondaryFixedDim = Color(0xFF89CEFF);
+  static const tertiaryContainer = Color(0xFF24C188);
+  static const onErrorContainer = Color(0xFF93000A);
+  static const urgencyCoral = Color(0xFFFF4D4D);
+  static const onBackground = Color(0xFF191C1E);
+  static const onPrimaryFixedVariant = Color(0xFF00522C);
+  // ORG12/13 amber-100/900, Tailwind CSS v3.4.17 public/colors.js.
+  static const warningContainer = Color(0xFFFEF3C7);
+  static const onWarningContainer = Color(0xFF78350F);
+}

@@ -1,0 +1,41 @@
+import '../../../../core/utils/date_time_formatter.dart';
+import '../../../../core/utils/qr_payload_parser.dart';
+
+class StaffCheckInResult {
+  StaffCheckInResult.fromJson(Map<String, dynamic> json)
+      : success = _success(json['success']),
+        message = _text(json['message']),
+        ticketId = _id(json['ticketId']),
+        ticketCode = _code(json['ticketCode']),
+        attendeeName = _text(json['attendeeName']),
+        ticketType = _text(json['ticketType']),
+        checkedInAt = parseBackendUtc(_text(json['checkedInAt']));
+  final bool success;
+  final String message, ticketCode, attendeeName, ticketType;
+  final int ticketId;
+  final DateTime checkedInAt;
+  static bool _success(Object? v) {
+    if (v is! bool) throw const FormatException('Missing check-in status');
+    return v;
+  }
+
+  static String _text(Object? v) {
+    if (v is! String || v.isEmpty) {
+      throw const FormatException('Missing check-in field');
+    }
+    return v;
+  }
+
+  static int _id(Object? v) {
+    if (v is! int || v <= 0) throw const FormatException('Invalid ticket ID');
+    return v;
+  }
+
+  static String _code(Object? v) {
+    if (v is! String ||
+        QrPayloadParser.classify(v) != QrPayloadKind.ticketCode) {
+      throw const FormatException('Invalid ticket code');
+    }
+    return v;
+  }
+}
