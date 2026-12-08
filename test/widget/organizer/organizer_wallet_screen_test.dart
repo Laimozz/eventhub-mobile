@@ -1,3 +1,5 @@
+import 'package:eventhub_mobile/features/admin/events/data/admin_events_repository_impl.dart';
+import '../../support/admin_event_fixtures.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +43,7 @@ void main() {
       WithdrawalOperationStore? journal,
       bool settle = true}) async {
     final c = ProviderContainer(overrides: [
+      adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
       organizerWalletRepositoryProvider.overrideWithValue(repo),
       withdrawalOperationStoreProvider
           .overrideWithValue(journal ?? testWithdrawalStore()),

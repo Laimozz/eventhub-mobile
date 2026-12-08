@@ -5,12 +5,13 @@ import 'route_names.dart';
 String landingFor(AuthState auth) => switch (auth.user?.role) {
       UserRole.staff => AppRoute.staffEvents.path,
       UserRole.organizer => AppRoute.wallet.path,
-      UserRole.admin || UserRole.unknown => AppRoute.unsupported.path,
+      UserRole.admin => AppRoute.adminPending.path,
+      UserRole.unknown => AppRoute.unsupported.path,
       _ => AppRoute.home.path,
     };
 
 bool canAccess(AppRoute route, UserRole? role) {
-  if (role == UserRole.admin || role == UserRole.unknown) {
+  if (role == UserRole.unknown) {
     return route == AppRoute.unsupported;
   }
   return switch (route.access) {
@@ -18,9 +19,11 @@ bool canAccess(AppRoute route, UserRole? role) {
     RouteAccess.customer => role == UserRole.customer,
     RouteAccess.staff => role == UserRole.staff,
     RouteAccess.organizer => role == UserRole.organizer,
+    RouteAccess.admin => role == UserRole.admin,
     RouteAccess.shared => role != null,
-    RouteAccess.notifications =>
-      role == UserRole.customer || role == UserRole.organizer,
+    RouteAccess.notifications => role == UserRole.customer ||
+        role == UserRole.organizer ||
+        role == UserRole.admin,
     RouteAccess.system => false,
   };
 }
@@ -88,11 +91,20 @@ String? redirectFor(AuthState auth, Uri uri) {
     result = route == AppRoute.splash
         ? null
         : _withFrom(AppRoute.splash, destination ?? from);
-  } else if (auth.user?.role == UserRole.admin ||
-      auth.user?.role == UserRole.unknown) {
+  } else if (auth.user?.role == UserRole.unknown) {
     result = AppRoute.unsupported.path;
   } else if (uri.path == '/admin' || uri.path.startsWith('/admin/')) {
-    result = AppRoute.unsupported.path;
+    if (auth.status == AuthStatus.recoveryRequired) {
+      result = _withFrom(AppRoute.recovery, destination);
+    } else if (!auth.isAuthenticated) {
+      result = _withFrom(AppRoute.login, destination);
+    } else if (auth.user?.role != UserRole.admin) {
+      result = landingFor(auth);
+    } else if (route == null || destination == null) {
+      result = AppRoute.notFound.path;
+    } else if (route == AppRoute.adminRoot) {
+      result = AppRoute.adminPending.path;
+    }
   } else if (route == AppRoute.splash || route == AppRoute.recovery) {
     if (auth.status == AuthStatus.recoveryRequired) {
       result = route == AppRoute.recovery

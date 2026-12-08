@@ -18,11 +18,25 @@ final class HomeEvents {
 /// Explicit refresh/retry only; concurrent gestures share the same operation.
 class HomeEventsController extends AsyncNotifier<HomeEvents> {
   Future<HomeEvents>? _pending;
+  int _generation = 0;
   @override
-  Future<HomeEvents> build() => _load();
+  Future<HomeEvents> build() {
+    _generation++;
+    _pending = null;
+    ref.onDispose(() => _generation++);
+    return _load();
+  }
 
-  Future<HomeEvents> _load() =>
-      _pending ??= _fetch().whenComplete(() => _pending = null);
+  Future<HomeEvents> _load() {
+    if (_pending != null) return _pending!;
+    final future = _fetch();
+    late final Future<HomeEvents> pending;
+    pending = future.whenComplete(() {
+      if (identical(_pending, pending)) _pending = null;
+    });
+    return _pending = pending;
+  }
+
   Future<HomeEvents> _fetch() async {
     final repository = ref.read(eventRepositoryProvider);
     final results = await Future.wait<Object>([
@@ -42,6 +56,8 @@ class HomeEventsController extends AsyncNotifier<HomeEvents> {
       return;
     }
     state = const AsyncLoading();
-    state = await AsyncValue.guard(_load);
+    final generation = ++_generation;
+    final result = await AsyncValue.guard(_load);
+    if (generation == _generation) state = result;
   }
 }

@@ -1,3 +1,5 @@
+import 'package:eventhub_mobile/features/admin/events/data/admin_events_repository_impl.dart';
+import '../../support/admin_event_fixtures.dart';
 import 'package:eventhub_mobile/features/organizer/data/organizer_wallet_repository_impl.dart';
 import '../../support/wallet_fixtures.dart';
 import 'package:eventhub_mobile/features/profile/data/profile_repository_impl.dart';
@@ -52,7 +54,8 @@ String location(AppRoute r) =>
     r.path
         .replaceAll(':id', '42')
         .replaceAll(':eventId', '42')
-        .replaceAll(':bookingId', '73') +
+        .replaceAll(':bookingId', '73')
+        .replaceAll(':requestId', '42') +
     (r.isPayment ? '?bookingId=73' : '');
 String settle(AuthState auth, String start) {
   var next = start;
@@ -166,14 +169,14 @@ void main() {
     });
   }
 
-  test('ADMIN and unknown fail closed on every route including auth', () {
+  test('unknown fails closed on every route including auth', () {
     expect(UserRole.fromWire('SUPERUSER'), UserRole.unknown);
-    for (final role in [UserRole.admin, UserRole.unknown]) {
+    for (final role in [UserRole.unknown]) {
       for (final r in AppRoute.values) {
         expect(settle(signed(role), location(r)), AppRoute.unsupported.path);
       }
     }
-    expect(settle(guest, '/admin/events'), AppRoute.unsupported.path);
+    expect(Uri.parse(settle(guest, '/admin/events')).path, '/login');
   });
 
   test(
@@ -268,6 +271,7 @@ void main() {
   Future<ProviderContainer> mount(
       WidgetTester tester, AuthState initial) async {
     final container = ProviderContainer(overrides: [
+      adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
       organizerWalletRepositoryProvider.overrideWithValue(FakeWallet()),
       withdrawalOperationStoreProvider.overrideWithValue(testWithdrawalStore()),
       profileRepositoryProvider.overrideWithValue(FakeProfile()),
@@ -416,6 +420,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         final c = ProviderContainer(overrides: [
+          adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
           organizerWalletRepositoryProvider.overrideWithValue(FakeWallet()),
           withdrawalOperationStoreProvider
               .overrideWithValue(testWithdrawalStore()),
@@ -497,6 +502,7 @@ void main() {
         invalidated: () =>
             c.read(sessionInvalidatedEventProvider.notifier).state++)))!;
     c = ProviderContainer(overrides: [
+      adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
       organizerWalletRepositoryProvider.overrideWithValue(FakeWallet()),
       withdrawalOperationStoreProvider.overrideWithValue(testWithdrawalStore()),
       profileRepositoryProvider.overrideWithValue(FakeProfile()),
@@ -537,6 +543,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       final c = ProviderContainer(overrides: [
+        adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
         organizerWalletRepositoryProvider.overrideWithValue(FakeWallet()),
         withdrawalOperationStoreProvider
             .overrideWithValue(testWithdrawalStore()),
@@ -578,6 +585,7 @@ void main() {
         invalidated: () =>
             c.read(sessionInvalidatedEventProvider.notifier).state++);
     c = ProviderContainer(overrides: [
+      adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
       organizerWalletRepositoryProvider.overrideWithValue(FakeWallet()),
       withdrawalOperationStoreProvider.overrideWithValue(testWithdrawalStore()),
       profileRepositoryProvider.overrideWithValue(FakeProfile()),

@@ -1,5 +1,9 @@
+import 'package:eventhub_mobile/features/admin/events/data/admin_events_repository_impl.dart';
+import '../../support/admin_event_fixtures.dart';
 import 'package:eventhub_mobile/features/profile/data/profile_repository_impl.dart';
 import '../../support/profile_fixtures.dart';
+import 'package:eventhub_mobile/features/notifications/data/notification_repository.dart';
+import '../../support/notification_fixtures.dart';
 import 'package:eventhub_mobile/features/tickets/data/ticket_repository_impl.dart';
 import 'package:eventhub_mobile/features/tickets/domain/models/electronic_ticket.dart';
 import '../../support/ticket_fixtures.dart';
@@ -42,6 +46,8 @@ class SessionHarness {
             container.read(sessionRecoveryEventProvider.notifier).state++);
     addTearDown(client.close);
     container = ProviderContainer(overrides: [
+      adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
+      notificationRepositoryProvider.overrideWithValue(FakeNotifications()),
       profileRepositoryProvider.overrideWithValue(FakeProfile()),
       ticketRepositoryProvider.overrideWithValue(FixtureTicketRepository()
         ..respond = (_, __) async => const TicketPage([], 0, 20, 0, 0)),

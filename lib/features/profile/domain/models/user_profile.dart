@@ -48,6 +48,7 @@ class UserProfile {
 }
 
 bool profileRole(UserRole? role) => const [
+      UserRole.admin,
       UserRole.customer,
       UserRole.staff,
       UserRole.organizer

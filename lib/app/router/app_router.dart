@@ -29,6 +29,16 @@ import '../../features/auth/presentation/screens/session_controls.dart';
 import 'route_names.dart';
 import 'redirect_policy.dart';
 import 'scaffold_with_bottom_nav.dart';
+import 'admin_shell.dart';
+import '../../features/admin/events/presentation/screens/admin_pending_events_screen.dart';
+import '../../features/admin/statistics/presentation/screens/admin_statistics_screen.dart';
+import '../../features/admin/users/presentation/screens/admin_users_screen.dart';
+import '../../features/admin/categories/presentation/screens/admin_categories_screen.dart';
+import '../../features/admin/events/presentation/screens/admin_event_review_screen.dart';
+import '../../features/admin/presentation/screens/admin_more_screen.dart';
+import '../../features/admin/presentation/screens/admin_placeholder_screen.dart';
+import '../../features/admin/withdrawals/presentation/screens/admin_withdrawals_screen.dart';
+import '../../features/admin/withdrawals/presentation/screens/admin_withdrawal_detail_screen.dart';
 import '../../features/events/presentation/screens/home_screen.dart';
 import '../../features/events/presentation/screens/explore_screen.dart';
 import '../../features/events/presentation/screens/event_detail_screen.dart';
@@ -68,7 +78,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                                           ''))
                               : const ProfileScreen(embedded: true))
           ]),
-      for (final route in AppRoute.values.where((r) => !r.isCustomerTab))
+      ShellRoute(
+        builder: (_, state, child) =>
+            AdminShell(location: state.uri.path, child: child),
+        routes: [
+          for (final route in AppRoute.values.where((r) => r.isAdmin))
+            GoRoute(
+                path: route.path,
+                name: route.name,
+                builder: (_, state) => route == AppRoute.adminPending
+                    ? const AdminPendingEventsScreen()
+                    : route == AppRoute.adminReview
+                        ? AdminEventReviewScreen(
+                            key: ValueKey(state.pathParameters['eventId']),
+                            eventId:
+                                int.parse(state.pathParameters['eventId']!))
+                        : route == AppRoute.adminStatistics
+                            ? const AdminStatisticsScreen()
+                            : route == AppRoute.adminUsers
+                                ? const AdminUsersScreen()
+                                : route == AppRoute.adminCategories
+                                    ? const AdminCategoriesScreen()
+                                    : route == AppRoute.adminMore
+                                        ? const AdminMoreScreen()
+                                        : route == AppRoute.adminWithdrawals
+                                            ? const AdminWithdrawalsScreen()
+                                            : route == AppRoute.adminWithdrawal
+                                                ? AdminWithdrawalDetailScreen(
+                                                    requestId: int.parse(
+                                                        state.pathParameters[
+                                                            'requestId']!))
+                                                : AdminPlaceholderScreen(
+                                                    route: route)),
+        ],
+      ),
+      for (final route
+          in AppRoute.values.where((r) => !r.isCustomerTab && !r.isAdmin))
         GoRoute(
             path: route.path,
             name: route.name,
@@ -179,7 +224,7 @@ class _Destination extends ConsumerWidget {
           child: SingleChildScrollView(
               child: EmptyStateWidget(
                   title: 'Vai trò chưa được hỗ trợ',
-                  message: 'Ứng dụng chưa hỗ trợ phân hệ Admin.',
+                  message: 'Ứng dụng chưa hỗ trợ vai trò của tài khoản này.',
                   action: LogoutButton())));
     }
     const message =

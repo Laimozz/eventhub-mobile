@@ -162,7 +162,8 @@ void main() {
             .path,
         '/login');
   });
-  testWidgets('unsupported Admin has a working logout action', (tester) async {
+  testWidgets('restored Admin has a working logout action in More',
+      (tester) async {
     late SessionHarness h;
     await tester.runAsync(() async {
       h = SessionHarness(refresh: (_) async => loginResponse('ADMIN'));
@@ -170,6 +171,8 @@ void main() {
       await h.controller.restoreSession();
     });
     await mount(tester, h);
+    await tester.pumpAndSettle();
+    h.container.read(appRouterProvider).go('/admin/more');
     await tester.pumpAndSettle();
     expect(find.byType(LogoutButton), findsOneWidget);
     await tester.runAsync(() async {

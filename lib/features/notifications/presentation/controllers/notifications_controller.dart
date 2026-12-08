@@ -10,7 +10,8 @@ import '../../domain/models/app_notification.dart';
 
 bool notificationsAllowed(AuthState auth) =>
     auth.isAuthenticated &&
-    [UserRole.customer, UserRole.organizer].contains(auth.user?.role);
+    [UserRole.customer, UserRole.organizer, UserRole.admin]
+        .contains(auth.user?.role);
 final notificationForegroundProvider = StateProvider<bool>((_) => false);
 final unreadCountProvider =
     NotifierProvider.autoDispose<UnreadCountController, AsyncValue<int?>>(

@@ -1,3 +1,5 @@
+import 'package:eventhub_mobile/features/admin/events/data/admin_events_repository_impl.dart';
+import '../../support/admin_event_fixtures.dart';
 import 'package:eventhub_mobile/features/staff/data/staff_repository_impl.dart';
 import '../../support/staff_fixtures.dart';
 import '../../support/wallet_fixtures.dart'
@@ -67,6 +69,7 @@ Future<ProviderContainer> mount(WidgetTester tester, FormRepository repository,
   addTearDown(tester.view.resetDevicePixelRatio);
   final client = makeClient(FakeAdapter((_) async => response('', 204)));
   final container = ProviderContainer(overrides: [
+    adminEventsRepositoryProvider.overrideWithValue(FakeAdminEvents()),
     withdrawalOperationStoreProvider.overrideWithValue(testWithdrawalStore()),
     staffRepositoryProvider.overrideWithValue(FixtureStaffRepository()),
     apiClientProvider.overrideWithValue(client),
@@ -155,7 +158,7 @@ void main() {
     UserRole.customer: '/customer/home',
     UserRole.staff: '/staff/events',
     UserRole.organizer: '/organizer/wallet',
-    UserRole.admin: '/unsupported-role'
+    UserRole.admin: '/admin/events/pending'
   }.entries) {
     testWidgets('login delegates ${entry.key} landing to existing router',
         (tester) async {

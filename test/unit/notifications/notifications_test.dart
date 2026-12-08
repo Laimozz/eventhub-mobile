@@ -112,7 +112,9 @@ void main() {
       final c = mount(repo, role: role);
       final data = await c.read(notificationsControllerProvider.notifier).ready;
       expect(
-          data != null, [UserRole.customer, UserRole.organizer].contains(role));
+          data != null,
+          [UserRole.customer, UserRole.organizer, UserRole.admin]
+              .contains(role));
       expect(repo.reads, notificationsAllowed(signed(role)) ? 1 : 0);
     });
   }

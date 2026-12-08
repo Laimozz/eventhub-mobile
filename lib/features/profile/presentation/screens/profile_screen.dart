@@ -55,6 +55,7 @@ class ProfileScreen extends StatelessWidget {
                                   UserRole.customer => 'Khách hàng',
                                   UserRole.staff => 'Nhân viên',
                                   UserRole.organizer => 'Nhà tổ chức',
+                                  UserRole.admin => 'Quản trị viên',
                                   _ => 'Tài khoản'
                                 },
                                 tone: StatusTone.neutral),
@@ -88,6 +89,9 @@ class ProfileScreen extends StatelessWidget {
                 if (p.user.role == UserRole.organizer)
                   link('Ví nhà tổ chức', Icons.account_balance_wallet_outlined,
                       AppRoute.wallet),
+                if (p.user.role == UserRole.admin)
+                  link('Quản trị sự kiện', Icons.event_note_outlined,
+                      AppRoute.adminPending),
               ])),
               const SizedBox(height: AppSpacing.lg),
               const LogoutButton(),

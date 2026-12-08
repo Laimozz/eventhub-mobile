@@ -4,6 +4,7 @@ enum RouteAccess {
   customer,
   staff,
   organizer,
+  admin,
   shared,
   notifications,
   system
@@ -42,6 +43,17 @@ enum AppRoute {
   wallet('/organizer/wallet', 'Ví', RouteAccess.organizer),
   withdrawal(
       '/organizer/withdrawals/new', 'Yêu cầu rút tiền', RouteAccess.organizer),
+  adminRoot('/admin', 'Quản trị', RouteAccess.admin),
+  adminPending('/admin/events/pending', 'Chờ duyệt', RouteAccess.admin),
+  adminReview(
+      '/admin/events/pending/:eventId', 'Hồ sơ sự kiện', RouteAccess.admin),
+  adminStatistics('/admin/statistics', 'Thống kê', RouteAccess.admin),
+  adminUsers('/admin/users', 'Người dùng', RouteAccess.admin),
+  adminCategories('/admin/categories', 'Danh mục', RouteAccess.admin),
+  adminWithdrawals('/admin/withdrawals', 'Rút tiền', RouteAccess.admin),
+  adminWithdrawal(
+      '/admin/withdrawals/:requestId', 'Chi tiết rút tiền', RouteAccess.admin),
+  adminMore('/admin/more', 'Thêm', RouteAccess.admin),
   notifications(
       '/common/notifications', 'Thông báo', RouteAccess.notifications),
   profile('/common/profile', 'Hồ sơ', RouteAccess.shared),
@@ -56,6 +68,7 @@ enum AppRoute {
   bool get isCustomerTab =>
       const [home, explore, tickets, customerProfile].contains(this);
   bool get isPayment => this == payment || this == paymentResult;
+  bool get isAdmin => access == RouteAccess.admin;
 
   static final _id = RegExp(r'^[a-zA-Z0-9_-]+$');
   static AppRoute? match(String path) {
@@ -65,7 +78,9 @@ enum AppRoute {
       var matches = true;
       for (var i = 0; i < expected.length; i++) {
         if (expected[i].startsWith(':')
-            ? !_id.hasMatch(actual[i])
+            ? !(route.isAdmin
+                ? validAdminId(actual[i])
+                : _id.hasMatch(actual[i]))
             : expected[i] != actual[i]) {
           matches = false;
           break;
@@ -75,4 +90,8 @@ enum AppRoute {
     }
     return null;
   }
+
+  static bool validAdminId(String value) =>
+      RegExp(r'^[1-9][0-9]*$').hasMatch(value) &&
+      (int.tryParse(value) ?? 2147483648) <= 2147483647;
 }
