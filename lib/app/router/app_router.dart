@@ -204,7 +204,7 @@ class _NotFound extends StatelessWidget {
               action: AppButton(label: 'Về trang chính', onPressed: onHome))));
 }
 
-/// Local TASK-005 destinations, deliberately not feature-screen implementations.
+/// Fallback destinations for unsupported routes and unavailable screens.
 class _Destination extends ConsumerWidget {
   const _Destination({required this.route, required this.state});
   final AppRoute route;

@@ -65,7 +65,7 @@ final class TicketSelectionItem {
 }
 
 /// In-memory handoff only. No booking/reservation exists and no price is sent
-/// as authority. TASK-012 consumes IDs/quantities and revalidates on creation.
+/// as authority. Checkout consumes IDs/quantities and revalidates on creation.
 final class BookingDraft {
   BookingDraft(
       {required this.ownerId,

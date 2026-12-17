@@ -132,15 +132,25 @@ final class ApiClient {
       Map<String, dynamic>? queryParameters,
       Map<String, dynamic>? headers,
       bool retryOnUnauthorized = true,
+      ResponseType? responseType,
+      Duration? receiveTimeout,
       CancelToken? cancelToken}) async {
     Future<Response<dynamic>> send([int? epoch]) => dio.request<dynamic>(path,
         data: data,
         queryParameters: queryParameters,
         cancelToken: cancelToken,
-        options: Options(method: method, headers: headers, extra: {
-          if (!retryOnUnauthorized) noAuthReplayKey: true,
-          if (epoch != null) ...{managedAuthKey: true, sessionEpochKey: epoch},
-        }));
+        options: Options(
+            method: method,
+            headers: headers,
+            responseType: responseType,
+            receiveTimeout: receiveTimeout,
+            extra: {
+              if (!retryOnUnauthorized) noAuthReplayKey: true,
+              if (epoch != null) ...{
+                managedAuthKey: true,
+                sessionEpochKey: epoch
+              },
+            }));
     try {
       final uri = Uri.tryParse(path);
       if (uri == null ||

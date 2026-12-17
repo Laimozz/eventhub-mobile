@@ -14,7 +14,7 @@ class PaymentAttempt {
   final DateTime expiredAt;
 }
 
-/// TASK-014 must verify this original query with the backend. Not a success.
+/// The original return query must be verified with the backend before success.
 class PaymentReturn {
   const PaymentReturn(
       this.bookingId, this.paymentId, this.transactionId, this.rawQuery);

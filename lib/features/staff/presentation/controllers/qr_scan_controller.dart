@@ -113,7 +113,7 @@ class QrScanController extends FamilyNotifier<QrScanState, int> {
     if (kind != QrPayloadKind.ticketCode) {
       state = QrScanState(ScanPhase.rejected,
           message: kind == QrPayloadKind.legacyWebToken
-              ? 'QR Web dạng UUID chưa được hỗ trợ. Dùng mã EH đầy đủ in trên vé; tra cứu thủ công sẽ có ở TASK-020.'
+              ? 'QR Web dạng UUID chưa được hỗ trợ. Dùng mã EH đầy đủ in trên vé hoặc tra cứu thủ công.'
               : 'Mã QR không hợp lệ. Chỉ hỗ trợ mã vé EH và 32 ký tự hex.');
       return;
     }

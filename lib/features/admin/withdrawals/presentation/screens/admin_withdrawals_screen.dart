@@ -11,6 +11,7 @@ import '../../../../auth/domain/models/user_role.dart';
 import '../../domain/models/admin_withdrawal.dart';
 import '../controllers/admin_withdrawals_controller.dart';
 import '../widgets/admin_withdrawal_tile.dart';
+import '../../../reports/admin_report_export_button.dart';
 
 class AdminWithdrawalsScreen extends ConsumerStatefulWidget {
   const AdminWithdrawalsScreen({super.key});
@@ -61,6 +62,8 @@ class _WithdrawalsState extends ConsumerState<AdminWithdrawalsScreen>
                 children: [
                   Text('Quản lý rút tiền',
                       style: Theme.of(context).textTheme.headlineSmall),
+                  AdminReportExportButton(
+                      type: 'withdrawals', status: query.$2),
                   const Text(
                       'Duyệt ghi nhận chuyển khoản bên ngoài. Ứng dụng không thực hiện chuyển tiền qua ngân hàng.'),
                   Wrap(spacing: AppSpacing.sm, children: [

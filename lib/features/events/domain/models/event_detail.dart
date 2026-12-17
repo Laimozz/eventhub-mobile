@@ -16,7 +16,7 @@ String? _optionalText(Map<String, dynamic> json, String key) {
   return value as String?;
 }
 
-/// Public information only. Separate from TASK-011's booking ticket DTO.
+/// Public ticket information, separate from the booking ticket DTO.
 final class PublicTicketType {
   const PublicTicketType(
       {required this.id,

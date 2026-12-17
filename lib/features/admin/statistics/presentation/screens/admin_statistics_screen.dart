@@ -10,6 +10,7 @@ import '../../domain/models/admin_statistics.dart';
 import '../../domain/models/statistic_decimal.dart';
 import '../controllers/admin_statistics_controller.dart';
 import '../widgets/admin_metric_card.dart';
+import '../../../reports/admin_report_export_button.dart';
 
 class AdminStatisticsScreen extends ConsumerStatefulWidget {
   const AdminStatisticsScreen({super.key});
@@ -100,6 +101,7 @@ class _StatisticsState extends ConsumerState<AdminStatisticsScreen>
                   icon: const Icon(Icons.refresh)),
             ]),
             const Text('Số liệu do hệ thống ghi nhận'),
+            const AdminReportExportButton(type: 'overview'),
             _Section<AdminOverview>(
                 title: 'Tổng quan',
                 state: overview,
@@ -111,7 +113,7 @@ class _StatisticsState extends ConsumerState<AdminStatisticsScreen>
                 child: Text('Theo tháng',
                     style: Theme.of(context).textTheme.titleLarge)),
             const Text(
-                'Doanh thu gộp từ thanh toán thành công. Phí tháng bằng 5% doanh thu gộp, có thể khác phí thực thu trong tổng quan.'),
+                'Doanh thu từ thanh toán thành công. Phí nền tảng lấy từ sổ tài chính chưa bị đảo của các thanh toán trong tháng.'),
             Wrap(spacing: AppSpacing.sm, children: [
               for (final value in [6, 12])
                 ChoiceChip(
@@ -136,7 +138,7 @@ class _StatisticsState extends ConsumerState<AdminStatisticsScreen>
                               value:
                                   'Doanh thu gộp: ${_money(row.grossRevenue)}',
                               description:
-                                  'Phí tháng (5%): ${_money(row.netRevenue)}\n${row.totalTransactions} giao dịch thành công'),
+                                  'Phí chưa bị đảo: ${_money(row.netRevenue)}\n${row.totalTransactions} giao dịch thành công'),
                       ])),
             _Section<List<AdminStatusStatistic>>(
                 title: 'Trạng thái sự kiện',
@@ -169,7 +171,7 @@ class _StatisticsState extends ConsumerState<AdminStatisticsScreen>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
-                              'Doanh thu từ tổng tiền đơn đã thanh toán, không phải số lượng vé.'),
+                              'Doanh thu từ giao dịch thanh toán thành công, không phải số lượng vé.'),
                           if (rows.isEmpty) const _Empty(),
                           for (final row in rows)
                             AdminMetricCard(

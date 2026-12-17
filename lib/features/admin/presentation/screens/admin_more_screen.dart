@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../auth/presentation/screens/session_controls.dart';
+import '../../reports/admin_report_export_button.dart';
 
 class AdminMoreScreen extends StatelessWidget {
   const AdminMoreScreen({super.key});
@@ -29,6 +30,8 @@ class AdminMoreScreen extends StatelessWidget {
                     : context.pushNamed(route.name)),
         ])),
         const SizedBox(height: AppSpacing.lg),
+        const AdminReportExportButton(type: 'refunds'),
+        const SizedBox(height: AppSpacing.sm),
         const LogoutButton(),
       ]));
 }

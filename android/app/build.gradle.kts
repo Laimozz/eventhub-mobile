@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -46,4 +47,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Flutter integration_test pins Espresso 3.2, whose two artifacts share a
+    // manifest namespace. Align them to a compatible release for AGP 9.
+    constraints {
+        implementation("androidx.test.espresso:espresso-core:3.6.1")
+        implementation("androidx.test.espresso:espresso-idling-resource:3.6.1")
+    }
 }

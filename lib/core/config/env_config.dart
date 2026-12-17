@@ -1,4 +1,4 @@
-/// Build-time configuration. API endpoint paths add /api in TASK-002.
+/// Build-time configuration. API services add the /api endpoint prefix.
 abstract final class EnvConfig {
   /// Android emulator default; override for iOS, physical devices or deployment
   /// with --dart-define=API_BASE_URL=https://your-backend.example.
