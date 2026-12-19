@@ -2,6 +2,7 @@ import '../domain/models/staff_ticket_item.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/qr_payload_parser.dart';
 import '../domain/models/staff_assigned_event.dart';
 import '../domain/models/staff_event_detail.dart';
 import '../domain/models/staff_ticket_stats.dart';
@@ -43,7 +44,9 @@ class StaffRepositoryImpl implements StaffRepository {
       {CancelToken? cancelToken}) async {
     final result = StaffCheckInResult.fromJson(
         await api.checkIn(eventId, ticketCode, cancelToken));
-    if (result.ticketCode != ticketCode) {
+    // UUID scans resolve to the canonical EH code in the backend response.
+    if (QrPayloadParser.classify(ticketCode) == QrPayloadKind.ticketCode &&
+        result.ticketCode != ticketCode) {
       throw const FormatException('Mismatched check-in response');
     }
     return result;

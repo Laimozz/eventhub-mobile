@@ -110,11 +110,10 @@ class QrScanController extends FamilyNotifier<QrScanState, int> {
   Future<void> detect(String? raw) async {
     if (!_authorized || state.phase != ScanPhase.scanning) return;
     final kind = QrPayloadParser.classify(raw);
-    if (kind != QrPayloadKind.ticketCode) {
-      state = QrScanState(ScanPhase.rejected,
-          message: kind == QrPayloadKind.legacyWebToken
-              ? 'QR Web dạng UUID chưa được hỗ trợ. Dùng mã EH đầy đủ in trên vé hoặc tra cứu thủ công.'
-              : 'Mã QR không hợp lệ. Chỉ hỗ trợ mã vé EH và 32 ký tự hex.');
+    if (kind == QrPayloadKind.invalid) {
+      state = const QrScanState(ScanPhase.rejected,
+          message:
+              'Mã QR không hợp lệ. Chỉ hỗ trợ mã vé EH và 32 ký tự hex hoặc QR vé dạng UUID.');
       return;
     }
     final code = raw!;
@@ -141,7 +140,7 @@ class QrScanController extends FamilyNotifier<QrScanState, int> {
           !identical(auth, ref.read(authControllerProvider))) {
         return;
       }
-      if (result.ticketCode != code) {
+      if (kind == QrPayloadKind.ticketCode && result.ticketCode != code) {
         throw const FormatException('Mismatched ticket');
       }
       state = QrScanState(

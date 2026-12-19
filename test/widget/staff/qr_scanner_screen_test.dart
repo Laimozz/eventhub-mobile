@@ -84,7 +84,7 @@ void main() {
   for (final legacy in [true, false]) {
     testWidgets(
         legacy
-            ? 'legacy Web QR explains manual fallback without POST'
+            ? 'Web UUID QR shows already-used server message without success'
             : 'already-used server message is shown without success',
         (t) async {
       final camera = FakeScannerCamera();
@@ -96,11 +96,9 @@ void main() {
       camera.stream
           .add([legacy ? '01234567-89ab-cdef-0123-456789abcdef' : qaCode]);
       await t.pumpAndSettle();
-      expect(
-          find.textContaining(legacy ? 'QR Web dạng UUID' : 'Vé đã được soát'),
-          findsOneWidget);
+      expect(find.textContaining('Vé đã được soát'), findsOneWidget);
       expect(find.text('Check-in thành công'), findsNothing);
-      expect(repo.submissions.length, legacy ? 0 : 1);
+      expect(repo.submissions.length, 1);
     });
   }
   testWidgets(

@@ -9,10 +9,10 @@ void main() {
         QrPayloadKind.ticketCode);
   });
   test(
-      'web UUID is unsupported legacy token',
+      'web UUID is a supported QR token',
       () => expect(
           QrPayloadParser.classify('01234567-89ab-cdef-0123-456789abcdef'),
-          QrPayloadKind.legacyWebToken));
+          QrPayloadKind.qrToken));
   for (final value in [
     null,
     '',

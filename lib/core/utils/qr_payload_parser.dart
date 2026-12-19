@@ -1,4 +1,4 @@
-enum QrPayloadKind { ticketCode, legacyWebToken, invalid }
+enum QrPayloadKind { ticketCode, qrToken, invalid }
 
 class QrPayloadParser {
   static QrPayloadKind classify(String? raw) {
@@ -9,7 +9,7 @@ class QrPayloadParser {
     if (RegExp(
             r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
         .hasMatch(raw)) {
-      return QrPayloadKind.legacyWebToken;
+      return QrPayloadKind.qrToken;
     }
     return QrPayloadKind.invalid;
   }

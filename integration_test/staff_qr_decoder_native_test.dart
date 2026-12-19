@@ -18,7 +18,7 @@ void main() {
     addTearDown(scanner.dispose);
     for (final (text, kind) in [
       (qaCode, QrPayloadKind.ticketCode),
-      ('01234567-89ab-cdef-0123-456789abcdef', QrPayloadKind.legacyWebToken)
+      ('01234567-89ab-cdef-0123-456789abcdef', QrPayloadKind.qrToken)
     ]) {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)

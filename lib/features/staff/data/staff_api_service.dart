@@ -21,13 +21,14 @@ class StaffApiService {
   Future<Map<String, dynamic>> checkIn(
       int id, String code, CancelToken? token) async {
     validateStaffEventId(id);
-    if (QrPayloadParser.classify(code) != QrPayloadKind.ticketCode) {
+    final kind = QrPayloadParser.classify(code);
+    if (kind == QrPayloadKind.invalid) {
       throw const FormatException('Unsupported QR');
     }
     final response = await client.request<Object?>(
         '/api/staff/events/$id/check-in',
         method: 'POST',
-        data: {'ticketCode': code},
+        data: {kind == QrPayloadKind.qrToken ? 'qrToken' : 'ticketCode': code},
         retryOnUnauthorized: false,
         cancelToken: token);
     if (response.statusCode != 200 || response.data is! Map<String, dynamic>) {

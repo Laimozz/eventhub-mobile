@@ -49,8 +49,27 @@ void main() {
     expect(repo.submissions.length, 1);
     expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.rejected);
   });
-  for (final status in [400, 401, 403, 404, 409, 500]) {
-    test('HTTP$status classified without automatic retry', () async {
+  test('Web UUID accepts canonical EH response and never resubmits the token',
+      () async {
+    const token = '01234567-89ab-cdef-0123-456789abcdef';
+    final repo = FixtureStaffRepository()
+      ..submit = (_, __) async => checkInResult();
+    final c = mount(repo);
+    final n = c.read(qrScanControllerProvider(42).notifier);
+    n.start();
+    await n.detect(token);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.success);
+    expect(c.read(qrScanControllerProvider(42)).result?.ticketCode, qaCode);
+    n.start();
+    await n.detect(token);
+    expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.rejected);
+    expect(repo.submissions, [(42, token)]);
+  });
+  for (final (code, status) in [
+    for (final code in [qaCode, '01234567-89ab-cdef-0123-456789abcdef'])
+      for (final status in [400, 401, 403, 404, 409, 500]) (code, status)
+  ]) {
+    test('HTTP$status for $code classified without automatic retry', () async {
       final repo = FixtureStaffRepository()
         ..submit = (_, __) async => throw ServerException(
             status: status,
@@ -58,7 +77,7 @@ void main() {
       final c = mount(repo);
       final n = c.read(qrScanControllerProvider(42).notifier);
       n.start();
-      await n.detect(qaCode);
+      await n.detect(code);
       expect(c.read(qrScanControllerProvider(42)).phase,
           status == 500 ? ScanPhase.unknown : ScanPhase.rejected);
       expect(repo.submissions.length, 1);
@@ -102,13 +121,12 @@ void main() {
           leave ? ScanPhase.unknown : ScanPhase.idle);
     });
   }
-  test(
-      'legacy/invalid payloads never reach repository and pause ignores detections',
+  test('invalid payloads never reach repository and pause ignores detections',
       () async {
     final repo = FixtureStaffRepository();
     final c = mount(repo);
     final n = c.read(qrScanControllerProvider(42).notifier);
-    for (final raw in ['01234567-89ab-cdef-0123-456789abcdef', '', null]) {
+    for (final raw in ['EH123', '', null]) {
       n.start();
       await n.detect(raw);
       expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.rejected);
@@ -121,7 +139,12 @@ void main() {
   test(
       'exact POST payload, cookie, CSRF, response and no 401 replay through ApiClient',
       () async {
-    for (final status in [200, 401]) {
+    for (final (code, field, status) in [
+      (qaCode, 'ticketCode', 200),
+      (qaCode, 'ticketCode', 401),
+      ('01234567-89ab-cdef-0123-456789abcdef', 'qrToken', 200),
+      ('01234567-89ab-cdef-0123-456789abcdef', 'qrToken', 401),
+    ]) {
       final adapter = FakeAdapter((_) async =>
           response(status == 200 ? jsonEncode(checkInJson()) : '{}', status));
       final jar = CookieJar();
@@ -137,10 +160,12 @@ void main() {
       addTearDown(client.close);
       final repo = StaffRepositoryImpl(StaffApiService(client));
       if (status == 200) {
-        expect((await repo.checkIn(42, qaCode)).ticketType, 'QA General');
+        final result = await repo.checkIn(42, code);
+        expect(result.ticketType, 'QA General');
+        expect(result.ticketCode, qaCode);
       } else {
         await expectLater(
-            repo.checkIn(42, qaCode), throwsA(isA<ServerException>()));
+            repo.checkIn(42, code), throwsA(isA<ServerException>()));
       }
       expect(adapter.requests.length, 1);
       final req = adapter.requests.single;
@@ -149,7 +174,7 @@ void main() {
       expect(req.headers['X-CSRF-Protection'], '1');
       expect(req.headers['cookie'], contains('access_token=fixture-only'));
       expect(refresh.requests, isEmpty);
-      expect(jsonDecode(adapter.bodies.single), {'ticketCode': qaCode});
+      expect(jsonDecode(adapter.bodies.single), {field: code});
     }
   });
   test('mismatched successful payload is UNKNOWN, never success', () async {
