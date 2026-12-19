@@ -15,6 +15,8 @@ class LoadingIndicator extends StatelessWidget {
         child: SizedBox.square(
             dimension: AppSpacing.lg,
             child: CircularProgressIndicator(semanticsLabel: label)));
-    return fillRegion ? Center(child: indicator) : indicator;
+    // Loosen parent constraints before sizing the spinner. Lists and Expanded
+    // can otherwise override the square's requested dimensions.
+    return Center(heightFactor: fillRegion ? null : 1, child: indicator);
   }
 }
