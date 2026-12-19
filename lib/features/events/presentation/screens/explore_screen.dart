@@ -129,8 +129,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 onPressed: () =>
                                     ref.invalidate(categoriesProvider),
                                 child: const Text('Thử tải lại danh mục')),
-                            loading: () => const LoadingIndicator(
-                                label: 'Đang tải danh mục')),
+                            loading: () => result.isLoading ||
+                                    result.valueOrNull?.loadingMore == true
+                                ? const SizedBox.shrink()
+                                : const LoadingIndicator(
+                                    label: 'Đang tải danh mục')),
                         if (!filter.isEmpty) ...[
                           Text([
                             if (filter.search.isNotEmpty)

@@ -8,6 +8,7 @@ import 'package:eventhub_mobile/app/router/app_router.dart';
 import 'package:eventhub_mobile/app/router/route_names.dart';
 import 'package:eventhub_mobile/core/widgets/loading_indicator.dart';
 import 'package:eventhub_mobile/features/events/data/event_repository_impl.dart';
+import 'package:eventhub_mobile/features/events/domain/models/category.dart';
 import 'package:eventhub_mobile/features/events/domain/models/event_summary.dart';
 import 'package:eventhub_mobile/features/events/presentation/controllers/explore_events_controller.dart';
 import 'package:eventhub_mobile/features/events/presentation/widgets/event_card.dart';
@@ -24,16 +25,65 @@ void main() {
       await (FontLoader(family)..addFont(rootBundle.load(path))).load();
     }
   });
-  Future<ProviderContainer> mount(
-      WidgetTester tester, ExploreRepository repo) async {
-    final c = ProviderContainer(
-        overrides: [eventRepositoryProvider.overrideWithValue(repo)]);
+  Future<ProviderContainer> mount(WidgetTester tester, ExploreRepository repo,
+      {Future<List<EventCategory>>? categories}) async {
+    final c = ProviderContainer(overrides: [
+      eventRepositoryProvider.overrideWithValue(repo),
+      if (categories != null)
+        categoriesProvider.overrideWith((_) => categories),
+    ]);
     addTearDown(c.dispose);
     c.read(appRouterProvider).goNamed(AppRoute.explore.name);
     await tester.pumpWidget(
         UncontrolledProviderScope(container: c, child: const EventHubApp()));
     return c;
   }
+
+  testWidgets('event loading takes priority over pending categories',
+      (tester) async {
+    // Keep the pagination indicator mounted below the event card.
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final events = Completer<PublicEventPage>();
+    final categories = Completer<List<EventCategory>>();
+    final nextPage = Completer<PublicEventPage>();
+    final repo = ExploreRepository()
+      ..send = (page, _) => page == 0 ? events.future : nextPage.future;
+    final c = await mount(tester, repo, categories: categories.future);
+    await tester.pump();
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(tester.widget<LoadingIndicator>(find.byType(LoadingIndicator)).label,
+        'Đang tìm sự kiện');
+
+    events.complete(explorePage(0, pages: 2));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(EventCard), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(tester.widget<LoadingIndicator>(find.byType(LoadingIndicator)).label,
+        'Đang tải danh mục');
+
+    final pending =
+        c.read(exploreEventsControllerProvider.notifier).loadNextPage();
+    await tester.pump();
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(tester.widget<LoadingIndicator>(find.byType(LoadingIndicator)).label,
+        'Đang tải thêm');
+
+    categories.complete(const [EventCategory(id: 1, name: 'Âm nhạc')]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Âm nhạc'), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    nextPage.complete(explorePage(1, ids: [43], pages: 2));
+    await pending;
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(EventCard), findsNWidgets(2));
+    expect(repo.calls.map((call) => call.$1), [0, 1]);
+  });
 
   testWidgets('guest loading, error, retry and empty result', (tester) async {
     final gate = Completer<PublicEventPage>();
