@@ -23,7 +23,6 @@ class AdminMoreScreen extends StatelessWidget {
             ListTile(
                 leading: Icon(icon),
                 title: Text(label),
-                subtitle: route.isAdmin ? const Text('Chưa triển khai') : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => route.isAdmin
                     ? context.goNamed(route.name)

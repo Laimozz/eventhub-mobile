@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/errors/exceptions.dart';
@@ -179,6 +180,11 @@ class _DetailBody extends ConsumerWidget {
                       icon: Icons.confirmation_number_outlined),
                 for (final ticket in detail.ticketTypes)
                   Card(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.card,
+                          side: BorderSide(
+                              color: AppColors.outline.withValues(alpha: .2))),
                       child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.md),
                           child: Column(
@@ -186,28 +192,65 @@ class _DetailBody extends ConsumerWidget {
                               children: [
                                 Text(ticket.name,
                                     style: AppTextStyles.headlineSm),
+                                const SizedBox(height: AppSpacing.sm),
                                 Text(formatVnd(ticket.price),
-                                    style: AppTextStyles.labelLg
-                                        .copyWith(color: AppColors.primary)),
+                                    style: AppTextStyles.headlineSm.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w700)),
                                 if (ticket.description?.isNotEmpty == true)
-                                  Text(ticket.description!),
-                                Text(!now.isBefore(event.startTime) ||
-                                        !now.isBefore(ticket.saleEndTime)
-                                    ? 'Đã đóng bán vé'
-                                    : switch (ticket.salesStatus) {
-                                        EventSalesStatus.onSale =>
-                                          'Đang mở bán • Còn ${ticket.remainingQuantity} vé',
-                                        EventSalesStatus.soldOut => 'Hết vé',
-                                        EventSalesStatus.notOnSale =>
-                                          'Chưa mở bán',
-                                        EventSalesStatus.salesEnded =>
-                                          'Đã đóng bán vé',
-                                        EventSalesStatus.unavailable =>
-                                          'Chưa khả dụng',
-                                      }),
-                                Text(
-                                    'Mở bán: ${formatGmt7(ticket.saleStartTime)} (GMT+7)\nĐóng bán: ${formatGmt7(ticket.saleEndTime)} (GMT+7)',
-                                    style: AppTextStyles.bodySm),
+                                  Padding(
+                                      padding: const EdgeInsets.only(
+                                          top: AppSpacing.sm),
+                                      child: Text(ticket.description!,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                  color: AppColors
+                                                      .onSurfaceVariant,
+                                                  height: 1.5))),
+                                const SizedBox(height: AppSpacing.md),
+                                StatusBadge(
+                                    label: !now.isBefore(event.startTime) ||
+                                            !now.isBefore(ticket.saleEndTime)
+                                        ? 'Đã đóng bán vé'
+                                        : switch (ticket.salesStatus) {
+                                            EventSalesStatus.onSale =>
+                                              'Đang mở bán • Còn ${ticket.remainingQuantity} vé',
+                                            EventSalesStatus.soldOut =>
+                                              'Hết vé',
+                                            EventSalesStatus.notOnSale =>
+                                              'Chưa mở bán',
+                                            EventSalesStatus.salesEnded =>
+                                              'Đã đóng bán vé',
+                                            EventSalesStatus.unavailable =>
+                                              'Chưa khả dụng',
+                                          }),
+                                const SizedBox(height: AppSpacing.md),
+                                Container(
+                                    width: double.infinity,
+                                    padding:
+                                        const EdgeInsets.all(AppSpacing.sm),
+                                    decoration: const BoxDecoration(
+                                        color: AppColors.surfaceContainerLow,
+                                        borderRadius: AppRadius.field),
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text('Thời gian bán (GMT+7)',
+                                              style: AppTextStyles.labelLg),
+                                          const SizedBox(height: AppSpacing.sm),
+                                          Text(
+                                              'Mở bán: ${formatGmt7(ticket.saleStartTime)}',
+                                              style: AppTextStyles.bodySm
+                                                  .copyWith(height: 1.5)),
+                                          const SizedBox(height: AppSpacing.xs),
+                                          Text(
+                                              'Đóng bán: ${formatGmt7(ticket.saleEndTime)}',
+                                              style: AppTextStyles.bodySm
+                                                  .copyWith(height: 1.5)),
+                                        ])),
                               ]))),
                 const Text('Giá và số lượng được kiểm tra lại ở bước chọn vé.',
                     style: AppTextStyles.bodySm),

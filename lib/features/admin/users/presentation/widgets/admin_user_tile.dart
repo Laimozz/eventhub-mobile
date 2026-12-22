@@ -31,7 +31,7 @@ class AdminUserTile extends StatelessWidget {
                         ? StatusTone.error
                         : StatusTone.neutral),
           ]),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           AppButton(
               label: 'Xem tài khoản',
               onPressed: onOpen,

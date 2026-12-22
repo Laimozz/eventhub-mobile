@@ -204,6 +204,7 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
                       'withdrawals' => 'Yêu cầu rút tiền',
                       _ => 'Đối soát hoàn tiền · Sự kiện đã hủy'
                     }),
+                    const SizedBox(height: 16),
                     Wrap(spacing: 8, children: [
                       TextButton(
                           onPressed: busy ? null : () => preset(false),
@@ -212,12 +213,15 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
                           onPressed: busy ? null : () => preset(true),
                           child: const Text('Tháng trước'))
                     ]),
+                    const SizedBox(height: 8),
                     OutlinedButton(
                         onPressed: busy ? null : () => pick(true),
                         child: Text('Từ ngày: ${day.format(from)}')),
+                    const SizedBox(height: 8),
                     OutlinedButton(
                         onPressed: busy ? null : () => pick(false),
                         child: Text('Đến ngày: ${day.format(to)}')),
+                    const SizedBox(height: 16),
                     if (widget.type != 'overview')
                       DropdownButtonFormField<String>(
                           initialValue: status ?? '',

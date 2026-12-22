@@ -102,10 +102,12 @@ class _DetailState extends ConsumerState<AdminWithdrawalDetailScreen>
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Yêu cầu #WD-${widget.requestId}',
               style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
           AppButton(
               label: 'Tải lại để đối chiếu',
               variant: AppButtonVariant.outlined,
               onPressed: refresh),
+          const SizedBox(height: AppSpacing.md),
           if (action.message != null)
             Semantics(liveRegion: true, child: Text(action.message!)),
           data.when(
@@ -142,6 +144,7 @@ class _DetailState extends ConsumerState<AdminWithdrawalDetailScreen>
                                             ? item.accountNumber ??
                                                 'Không có dữ liệu'
                                             : 'Số tài khoản: ••••••••'),
+                                        const SizedBox(height: AppSpacing.sm),
                                         AppButton(
                                             label: revealed
                                                 ? 'Ẩn số tài khoản'
@@ -192,11 +195,13 @@ class _DetailState extends ConsumerState<AdminWithdrawalDetailScreen>
                           if (item.pending) ...[
                             const Text(
                                 'Chỉ xác nhận sau khi đã đối chiếu chuyển khoản bên ngoài. Ứng dụng không thực hiện chuyển tiền.'),
+                            const SizedBox(height: AppSpacing.md),
                             AppButton(
                                 label: 'Ghi nhận chuyển khoản',
                                 onPressed: actions.canSubmit(item)
                                     ? () => open(item, true)
                                     : null),
+                            const SizedBox(height: AppSpacing.sm),
                             AppButton(
                                 label: 'Từ chối yêu cầu',
                                 variant: AppButtonVariant.destructive,

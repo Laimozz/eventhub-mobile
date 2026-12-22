@@ -70,6 +70,7 @@ class AdminPendingEventsScreen extends ConsumerWidget {
                           if (s.message != null)
                             Semantics(
                                 liveRegion: true, child: Text(s.message!)),
+                          if (s.hasNext) const SizedBox(height: AppSpacing.md),
                           if (s.hasNext)
                             AppButton(
                                 label: 'Tải thêm',

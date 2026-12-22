@@ -128,6 +128,7 @@ class _UsersScreenState extends ConsumerState<AdminUsersScreen>
                                   barrierDismissible: false,
                                   builder: (_) => _UserDetails(user: user))),
                         if (data.message != null) Text(data.message!),
+                        if (data.hasNext) const SizedBox(height: AppSpacing.md),
                         if (data.hasNext)
                           AppButton(
                               label: 'Tải thêm',
@@ -211,14 +212,15 @@ class _UserDetailsState extends ConsumerState<_UserDetails> {
                 Text(user.phone ?? 'Chưa có số điện thoại'),
                 Text(adminRoleLabel(user.role)),
                 Text(user.statusLabel),
-                const SizedBox(height: AppSpacing.md),
                 if (user.id == owner)
                   const Text('Không thể khóa tài khoản đang đăng nhập.'),
                 if (!actions.fresh(user))
                   const Text(
                       'Thông tin có thể đã cũ. Tải lại danh sách trước thao tác.'),
-                if (action.message != null)
+                if (action.message != null &&
+                    action.phase != UserActionPhase.confirmed)
                   Semantics(liveRegion: true, child: Text(action.message!)),
+                const SizedBox(height: AppSpacing.md),
                 if ([UserActionPhase.unknown, UserActionPhase.blocked]
                     .contains(action.phase))
                   AppButton(
@@ -227,12 +229,6 @@ class _UserDetailsState extends ConsumerState<_UserDetails> {
                       onPressed: actions.canReconcile(user.id)
                           ? () => actions.acknowledge(user.id)
                           : null),
-                AppButton(
-                    label: 'Tải lại danh sách',
-                    onPressed: busy
-                        ? null
-                        : () => ref.read(adminUsersProvider.notifier).refresh(),
-                    variant: AppButtonVariant.outlined),
               ]),
           actions: [
             AppButton(

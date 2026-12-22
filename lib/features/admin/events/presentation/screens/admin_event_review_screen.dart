@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/utils/currency_formatter.dart';
 import '../../../../../core/utils/date_time_formatter.dart';
 import '../../../../../core/widgets/app_button.dart';
 import '../../../../../core/widgets/confirmation_dialog.dart';
@@ -193,10 +194,14 @@ class _AdminEventReviewScreenState extends ConsumerState<AdminEventReviewScreen>
                                 .contains(action.phase) &&
                             detail.pending &&
                             !identical(detail, action.submittedDetail))
-                          AppButton(
-                              label: 'Xem xét quyết định mới',
-                              onPressed: () => _confirm(detail, reopen: true),
-                              variant: AppButtonVariant.outlined),
+                          Padding(
+                              padding:
+                                  const EdgeInsets.only(top: AppSpacing.md),
+                              child: AppButton(
+                                  label: 'Xem xét quyết định mới',
+                                  onPressed: () =>
+                                      _confirm(detail, reopen: true),
+                                  variant: AppButtonVariant.outlined)),
                         if (canDecide)
                           Padding(
                               padding: const EdgeInsets.symmetric(
@@ -223,7 +228,7 @@ class _AdminEventReviewScreenState extends ConsumerState<AdminEventReviewScreen>
           if (result == null &&
               (detail != null || action.phase == ReviewPhase.submitting))
             Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
@@ -298,15 +303,49 @@ class _ReviewContent extends StatelessWidget {
       section('Loại vé', [
         if (d.tickets.isEmpty) const Text('Không có loại vé.'),
         for (final t in d.tickets) ...[
-          if (t.image != null) image(t.image),
-          Text(t.name, style: Theme.of(context).textTheme.titleMedium),
-          Text('${t.price.toDecimalString()} VND • ${t.status}'),
-          Text(t.description ?? 'Chưa có mô tả'),
-          Text(
-              'Tổng: ${t.quantity} • Giữ chỗ: ${t.reserved} • Còn lại: ${t.remaining}'),
-          Text('Mở bán: ${formatGmt7(t.saleStart)} (GMT+7)'),
-          Text('Đóng bán: ${formatGmt7(t.saleEnd)} (GMT+7)'),
-          const Divider(),
+          Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.name,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                        spacing: AppSpacing.md,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                              t.price.minorUnits == BigInt.zero
+                                  ? 'Miễn phí'
+                                  : formatVnd(t.price),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w700)),
+                          Text('Số lượng: ${t.quantity} vé'),
+                        ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text('Thời gian bán (GMT+7)',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Từ ${formatGmt7(t.saleStart)}'),
+                    Text('Đến ${formatGmt7(t.saleEnd)}'),
+                  ])),
+          if (t != d.tickets.last) const Divider(),
         ]
       ]),
       section('Khách mời', [

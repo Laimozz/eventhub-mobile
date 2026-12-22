@@ -32,6 +32,7 @@ class AdminWithdrawalTile extends StatelessWidget {
             Text(item.bankName),
             const Text('Ẩn — xem chi tiết'),
             Text('${formatGmt7(item.requestedAt)} GMT+7'),
+            const SizedBox(height: AppSpacing.md),
             AppButton(
                 label: 'Xem yêu cầu #${item.id}',
                 onPressed: onOpen,

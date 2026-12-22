@@ -168,6 +168,7 @@ class _CategoriesScreenState extends ConsumerState<AdminCategoriesScreen>
                               if (page.totalPages > 0) ...[
                                 Text(
                                     'Trang ${page.page + 1}/${page.totalPages}'),
+                                const SizedBox(height: AppSpacing.md),
                                 Wrap(
                                     spacing: AppSpacing.sm,
                                     runSpacing: AppSpacing.sm,

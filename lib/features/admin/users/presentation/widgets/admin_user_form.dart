@@ -182,6 +182,7 @@ class _UserFormState extends ConsumerState<AdminUserForm>
                             onPressed: () =>
                                 ref.read(adminUsersProvider.notifier).refresh(),
                             variant: AppButtonVariant.outlined),
+                        const SizedBox(height: AppSpacing.sm),
                         AppButton(
                             label: 'Đã đối chiếu, nhập yêu cầu mới',
                             onPressed: actions.canReconcile(0)
@@ -208,6 +209,7 @@ class _UserFormState extends ConsumerState<AdminUserForm>
                                   }
                                 }
                               : null),
+                      const SizedBox(height: AppSpacing.sm),
                       AppButton(
                           label: 'Đóng',
                           onPressed:

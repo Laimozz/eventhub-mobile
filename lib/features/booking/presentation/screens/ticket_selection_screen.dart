@@ -131,9 +131,7 @@ class _TicketSelectionScreenState extends ConsumerState<TicketSelectionScreen> {
                       ]))),
           const SizedBox(height: AppSpacing.md),
           const Text('Chọn hạng vé', style: AppTextStyles.headlineSm),
-          const Text(
-              'Tối đa 100 vé tổng cộng, 100 vé mỗi loại và 20 loại vé. Chưa giữ vé hoặc tạo đơn.',
-              style: AppTextStyles.bodySm),
+          const SizedBox(height: AppSpacing.sm),
           if (selection.eventId != id ||
               selection.phase == SelectionPhase.initial ||
               selection.phase == SelectionPhase.loading)

@@ -46,26 +46,35 @@ class NotificationsScreen extends ConsumerWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(AppSpacing.md),
                     children: [
-                      Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(count.asData?.value == null
-                                ? 'Chưa có số lượng mới'
-                                : '${count.asData!.value} chưa đọc'),
+                            Row(children: [
+                              Expanded(
+                                  child: Text(
+                                      count.asData?.value == null
+                                          ? 'Chưa có số lượng mới'
+                                          : '${count.asData!.value} chưa đọc',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium)),
+                              const SizedBox(width: AppSpacing.sm),
+                              AppButton(
+                                  label: 'Làm mới',
+                                  onPressed: data?.busy == true
+                                      ? null
+                                      : controller.refresh,
+                                  variant: AppButtonVariant.text),
+                            ]),
+                            const SizedBox(height: AppSpacing.sm),
                             AppButton(
                                 label: 'Đánh dấu tất cả đã đọc',
                                 onPressed: busy || count.asData?.value == 0
                                     ? null
                                     : () => controller.markRead(null),
                                 variant: AppButtonVariant.outlined),
-                            AppButton(
-                                label: 'Làm mới',
-                                onPressed: data?.busy == true
-                                    ? null
-                                    : controller.refresh,
-                                variant: AppButtonVariant.text),
                           ]),
+                      const SizedBox(height: AppSpacing.md),
                       if (count.hasError)
                         const Text(
                             'Chưa tải được số chưa đọc. Làm mới để kiểm tra.'),

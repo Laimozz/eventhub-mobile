@@ -62,8 +62,10 @@ class _WithdrawalsState extends ConsumerState<AdminWithdrawalsScreen>
                 children: [
                   Text('Quản lý rút tiền',
                       style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: AppSpacing.md),
                   AdminReportExportButton(
                       type: 'withdrawals', status: query.$2),
+                  const SizedBox(height: AppSpacing.md),
                   const Text(
                       'Duyệt ghi nhận chuyển khoản bên ngoài. Ứng dụng không thực hiện chuyển tiền qua ngân hàng.'),
                   Wrap(spacing: AppSpacing.sm, children: [
@@ -104,6 +106,7 @@ class _WithdrawalsState extends ConsumerState<AdminWithdrawalsScreen>
                                             '/admin/withdrawals/${item.id}')),
                                   Text(
                                       'Trang ${page.page + 1} / ${page.totalPages == 0 ? 1 : page.totalPages}'),
+                                  const SizedBox(height: AppSpacing.md),
                                   Wrap(spacing: AppSpacing.sm, children: [
                                     AppButton(
                                         label: 'Trang trước',

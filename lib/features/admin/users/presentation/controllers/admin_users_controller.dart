@@ -317,7 +317,7 @@ class AdminUserActions extends Notifier<Map<int, UserAction>> {
           const UserAction(
               phase: UserActionPhase.confirmed,
               message:
-                  'Backend đã xác nhận thay đổi. Danh sách đang được tải lại.'));
+                  'Hệ thống đã cập nhật trạng thái.'));
     } catch (e) {
       if (!current()) return;
       var phase = UserActionPhase.unknown;

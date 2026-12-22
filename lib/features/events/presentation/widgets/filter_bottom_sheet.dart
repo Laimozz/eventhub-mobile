@@ -17,15 +17,49 @@ class FilterBottomSheet extends StatefulWidget {
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
-  late final TextEditingController _city =
-      TextEditingController(text: widget.filter.city);
+  // Match the province/city choices already used by the web app.
+  static const _cities = [
+    'An Giang',
+    'Bắc Ninh',
+    'Cà Mau',
+    'Cao Bằng',
+    'Cần Thơ',
+    'Đà Nẵng',
+    'Đắk Lắk',
+    'Điện Biên',
+    'Đồng Nai',
+    'Đồng Tháp',
+    'Gia Lai',
+    'Hà Nội',
+    'Hà Tĩnh',
+    'Hải Phòng',
+    'Huế',
+    'Hưng Yên',
+    'Khánh Hòa',
+    'Lai Châu',
+    'Lâm Đồng',
+    'Lạng Sơn',
+    'Lào Cai',
+    'Nghệ An',
+    'Ninh Bình',
+    'Phú Thọ',
+    'Quảng Ngãi',
+    'Quảng Ninh',
+    'Quảng Trị',
+    'Sơn La',
+    'Tây Ninh',
+    'Thái Nguyên',
+    'Thanh Hóa',
+    'Hồ Chí Minh',
+    'Tuyên Quang',
+    'Vĩnh Long',
+  ];
+  late String _city = switch (widget.filter.city?.trim()) {
+    'TP. Hồ Chí Minh' || 'Thành phố Hồ Chí Minh' => 'Hồ Chí Minh',
+    final city => city ?? '',
+  };
   late int? _category = widget.filter.categoryId;
   late DateTime? _from = widget.filter.fromDate, _to = widget.filter.toDate;
-  @override
-  void dispose() {
-    _city.dispose();
-    super.dispose();
-  }
 
   Future<void> _dates() async {
     DateTime calendar(DateTime utc) {
@@ -71,23 +105,31 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                     const SizedBox(height: AppSpacing.md),
                     const Text('Địa điểm & Thành phố',
                         style: AppTextStyles.labelLg),
-                    Wrap(spacing: AppSpacing.sm, children: [
-                      for (final city in [
-                        'TP. Hồ Chí Minh',
-                        'Hà Nội',
-                        'Đà Nẵng'
-                      ])
-                        CategoryChip(
-                            label: city,
-                            selected: _city.text == city,
-                            onSelected: () => setState(() => _city.text = city),
-                            icon: Icons.location_city)
-                    ]),
-                    TextField(
-                        controller: _city,
+                    const SizedBox(height: AppSpacing.sm),
+                    DropdownButtonFormField<String>(
+                        initialValue: _city,
+                        isExpanded: true,
+                        menuMaxHeight: 360,
                         decoration: const InputDecoration(
-                            labelText: 'Thành phố khác (tên đầy đủ)'),
-                        onChanged: (_) => setState(() {})),
+                            prefixIcon: Icon(Icons.location_city_outlined),
+                            labelText: 'Chọn tỉnh / thành phố'),
+                        items: [
+                          const DropdownMenuItem(
+                              value: '',
+                              child: Text('Tất cả tỉnh / thành phố')),
+                          for (final city in [
+                            ..._cities,
+                            if (_city.isNotEmpty && !_cities.contains(_city))
+                              _city,
+                          ])
+                            DropdownMenuItem(
+                                value: city,
+                                child: Text(city == 'Hồ Chí Minh'
+                                    ? 'TP. Hồ Chí Minh'
+                                    : city)),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _city = value ?? '')),
                     const SizedBox(height: AppSpacing.lg),
                     const Text('Thể loại sự kiện',
                         style: AppTextStyles.labelLg),
@@ -119,9 +161,6 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                                 _to = null;
                               }),
                           child: const Text('Xóa khoảng ngày')),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text('Mức giá tối đa: chưa được API hỗ trợ.',
-                        style: AppTextStyles.bodySm),
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                         label: 'Áp dụng',
@@ -130,9 +169,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                             EventFilter(
                                 search: widget.filter.search,
                                 categoryId: _category,
-                                city: _city.text.trim().isEmpty
-                                    ? null
-                                    : _city.text.trim(),
+                                city: _city.isEmpty ? null : _city,
                                 fromDate: _from,
                                 toDate: _to))),
                     TextButton(

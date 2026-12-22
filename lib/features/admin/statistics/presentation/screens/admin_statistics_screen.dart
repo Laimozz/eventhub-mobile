@@ -101,6 +101,7 @@ class _StatisticsState extends ConsumerState<AdminStatisticsScreen>
                   icon: const Icon(Icons.refresh)),
             ]),
             const Text('Số liệu do hệ thống ghi nhận'),
+            const SizedBox(height: AppSpacing.md),
             const AdminReportExportButton(type: 'overview'),
             _Section<AdminOverview>(
                 title: 'Tổng quan',

@@ -176,6 +176,7 @@ class _CategoryFormState extends ConsumerState<AdminCategoryForm>
                         if (latest != null) ...[
                           Text(
                               'Bản vừa tải: ${latest.name}\n${latest.description ?? 'Chưa có mô tả'}'),
+                          const SizedBox(height: AppSpacing.md),
                           AppButton(
                               label: 'Dùng bản vừa tải, giữ nội dung nhập',
                               variant: AppButtonVariant.outlined,
@@ -200,6 +201,7 @@ class _CategoryFormState extends ConsumerState<AdminCategoryForm>
                             onPressed: () => ref
                                 .read(adminCategoriesProvider.notifier)
                                 .refresh()),
+                        const SizedBox(height: AppSpacing.sm),
                         AppButton(
                             label: 'Đã đối chiếu, cho phép thao tác mới',
                             variant: AppButtonVariant.outlined,
@@ -225,6 +227,7 @@ class _CategoryFormState extends ConsumerState<AdminCategoryForm>
                                   }
                                 }
                               : null),
+                      const SizedBox(height: AppSpacing.sm),
                       AppButton(
                           label: 'Đóng',
                           variant: AppButtonVariant.text,
