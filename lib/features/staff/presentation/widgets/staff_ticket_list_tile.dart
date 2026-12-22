@@ -12,31 +12,48 @@ class StaffTicketListTile extends StatelessWidget {
   final VoidCallback? onConfirm;
   @override
   Widget build(BuildContext context) => Card(
-      child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            StatusBadge(
-                label: ticket.status,
-                tone: ticket.status == 'VALID'
-                    ? StatusTone.success
-                    : ticket.status == 'USED'
-                        ? StatusTone.info
-                        : StatusTone.neutral),
-            const SizedBox(height: AppSpacing.sm),
-            Text(ticket.customerName ?? 'Khách hàng #${ticket.customerId}',
-                style: Theme.of(context).textTheme.titleMedium),
-            Text(ticket.ticketCode),
-            Text('${ticket.ticketTypeName} · ${formatVnd(ticket.ticketPrice)}'),
-            if (ticket.customerEmail != null) Text(ticket.customerEmail!),
-            if (ticket.customerPhone != null) Text(ticket.customerPhone!),
-            if (ticket.checkedInAt != null)
-              Text('Đã soát: ${formatGmt7(ticket.checkedInAt!)} (GMT+7)'),
-            if (ticket.checkedInByName != null)
-              Text('Nhân viên: ${ticket.checkedInByName}'),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-                label: 'Xem và xác nhận check-in',
-                onPressed: ticket.canConfirm ? onConfirm : null)
-          ])));
+          child: ExpansionTile(
+              tilePadding: const EdgeInsets.all(AppSpacing.md),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+              title: Text(
+                  ticket.customerName ?? 'Khách hàng #${ticket.customerId}',
+                  style: Theme.of(context).textTheme.titleMedium),
+              subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                        '${ticket.ticketTypeName} · ${formatVnd(ticket.ticketPrice)}'),
+                    const SizedBox(height: AppSpacing.sm),
+                    StatusBadge(label: staffTicketStatusLabel(ticket.status)),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text('Xem chi tiết vé'),
+                  ]),
+              children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Divider(),
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Mã vé'),
+              SelectableText(ticket.ticketCode),
+              const SizedBox(height: AppSpacing.sm),
+              if (ticket.customerEmail != null) Text(ticket.customerEmail!),
+              if (ticket.customerPhone != null) Text(ticket.customerPhone!),
+              if (ticket.checkedInAt != null)
+                Text('Đã soát: ${formatGmt7(ticket.checkedInAt!)} (GMT+7)'),
+              if (ticket.checkedInByName != null)
+                Text('Nhân viên: ${ticket.checkedInByName}'),
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                  label: 'Xác nhận check-in',
+                  onPressed: ticket.canConfirm ? onConfirm : null)
+            ])
+          ]));
 }
+
+String staffTicketStatusLabel(String status) => switch (status) {
+      'VALID' => 'Chưa sử dụng',
+      'USED' => 'Đã check-in',
+      'CANCELLED' || 'CANCELED' => 'Đã hủy',
+      _ => status,
+    };

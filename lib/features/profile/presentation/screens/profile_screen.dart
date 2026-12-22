@@ -47,8 +47,6 @@ class ProfileScreen extends StatelessWidget {
                             Text(p.user.fullName,
                                 style:
                                     Theme.of(context).textTheme.headlineMedium),
-                            Text(p.user.email),
-                            Text(p.user.phone ?? 'Chưa có số điện thoại'),
                             const SizedBox(height: AppSpacing.sm),
                             StatusBadge(
                                 label: switch (p.user.role) {
@@ -59,8 +57,6 @@ class ProfileScreen extends StatelessWidget {
                                   _ => 'Tài khoản'
                                 },
                                 tone: StatusTone.neutral),
-                            if (p.status != null)
-                              Text('Trạng thái: ${p.status}'),
                           ]))),
               const SizedBox(height: AppSpacing.md),
               Text('Hồ sơ cá nhân',

@@ -114,6 +114,7 @@ class _OrganizerWalletScreenState extends ConsumerState<OrganizerWalletScreen> {
                               Text('Lịch sử yêu cầu rút tiền',
                                   style:
                                       Theme.of(context).textTheme.titleLarge),
+                              const SizedBox(height: AppSpacing.md),
                               DropdownButtonFormField<String>(
                                   initialValue: _filter ?? 'ALL',
                                   isExpanded: true,

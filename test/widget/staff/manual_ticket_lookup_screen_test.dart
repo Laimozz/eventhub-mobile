@@ -49,8 +49,24 @@ void main() {
 
   Future<void> codeConfirm(WidgetTester t) async {
     await t.enterText(find.byType(TextFormField).first, qaCode);
-    await t.tap(find.text('Kiểm tra và xác nhận mã'));
+    await t.tap(find.text('Tiếp tục check-in'));
     await t.pumpAndSettle();
+  }
+
+  Future<void> selectCustomer(WidgetTester t,
+      {bool expandTicket = true}) async {
+    await t.tap(find.text('Tìm theo khách'));
+    await t.pumpAndSettle();
+    expect(find.text('QA Standard'), findsNothing);
+    await t.enterText(find.byType(TextField), 'qa@example.test');
+    await t.pumpAndSettle();
+    await t.tap(find.text('QA Customer'));
+    await t.pumpAndSettle();
+    if (expandTicket) {
+      await t.ensureVisible(find.text('Xem chi tiết vé'));
+      await t.tap(find.text('Xem chi tiết vé'));
+      await t.pumpAndSettle();
+    }
   }
 
   testWidgets('invalid code has feedback; confirmation cancel never POST',
@@ -58,7 +74,7 @@ void main() {
     final repo = LookupRepo();
     await mount(t, repo);
     await t.enterText(find.byType(TextFormField).first, '123456');
-    await t.tap(find.text('Kiểm tra và xác nhận mã'));
+    await t.tap(find.text('Tiếp tục check-in'));
     await t.pumpAndSettle();
     expect(find.textContaining('Nhập đúng mã EH đầy đủ'), findsOneWidget);
     expect(repo.submissions, isEmpty);
@@ -117,9 +133,10 @@ void main() {
     final repo = LookupRepo()
       ..getPage = (_, f) => Future.value(ticketPage(status: 'USED'));
     await mount(t, repo);
-    await t.ensureVisible(find.text('Xem và xác nhận check-in'));
+    await selectCustomer(t);
+    await t.ensureVisible(find.text('Xác nhận check-in'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Xem và xác nhận check-in'));
+    await t.tap(find.text('Xác nhận check-in'));
     await t.pumpAndSettle();
     expect(repo.submissions, isEmpty);
     repo.getPage = (_, __) => Future.value(ticketPage(empty: true));
@@ -166,6 +183,7 @@ void main() {
       (t) async {
     final repo = LookupRepo();
     final c = await mount(t, repo);
+    await selectCustomer(t, expandTicket: false);
     await t.ensureVisible(find.text('Trang sau'));
     await t.pumpAndSettle();
     await t.tap(find.text('Trang sau'));
@@ -195,7 +213,8 @@ void main() {
       await mount(t, LookupRepo());
       await expectLater(find.byType(Scaffold),
           matchesGoldenFile('goldens/manual_${width.toInt()}_$scale.png'));
-      await t.ensureVisible(find.text('Xem và xác nhận check-in'));
+      await selectCustomer(t);
+      await t.ensureVisible(find.text('Xác nhận check-in'));
       await t.pumpAndSettle();
       await expectLater(
           find.byType(Scaffold),
@@ -210,9 +229,10 @@ void main() {
     final repo = LookupRepo()
       ..submit = (_, code) async => checkInResult(code: code);
     await mount(t, repo);
-    await t.ensureVisible(find.text('Xem và xác nhận check-in'));
+    await selectCustomer(t);
+    await t.ensureVisible(find.text('Xác nhận check-in'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Xem và xác nhận check-in'));
+    await t.tap(find.text('Xác nhận check-in'));
     await t.pumpAndSettle();
     expect(repo.submissions, isEmpty);
     expect(find.textContaining('QA Customer\nQA Standard'), findsOneWidget);
@@ -224,11 +244,14 @@ void main() {
       (t) async {
     final repo = LookupRepo();
     await mount(t, repo);
+    await selectCustomer(t, expandTicket: false);
+    await t.tap(find.text('Bộ lọc vé'));
+    await t.pumpAndSettle();
     await t.ensureVisible(find.text('Tất cả trạng thái'));
     await t.pumpAndSettle();
     await t.tap(find.text('Tất cả trạng thái'));
     await t.pumpAndSettle();
-    await t.tap(find.text('USED').last);
+    await t.tap(find.text('Đã check-in').last);
     await t.pumpAndSettle();
     expect(repo.queries.last.$2.status, 'USED');
     expect(repo.queries.last.$2.page, 0);
@@ -244,6 +267,7 @@ void main() {
       (t) async {
     final repo = LookupRepo();
     final c = await mount(t, repo);
+    await selectCustomer(t, expandTicket: false);
     final pending = Completer<StaffTicketPage>();
     repo.getPage = (_, __) => pending.future;
     final refresh =

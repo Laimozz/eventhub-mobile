@@ -31,6 +31,8 @@ class _ManualTicketLookupScreenState
   final _code = TextEditingController(), _search = TextEditingController();
   final _form = GlobalKey<FormState>();
   bool _confirming = false;
+  bool _byCustomer = false;
+  int? _selectedCustomerId;
   late QrScanController _check;
   @override
   void initState() {
@@ -110,6 +112,7 @@ class _ManualTicketLookupScreenState
       if (!identical(previous, next)) {
         _code.clear();
         _search.clear();
+        _selectedCustomerId = null;
       }
     });
     final id = widget.eventId;
@@ -147,41 +150,62 @@ class _ManualTicketLookupScreenState
                 const Text(
                     'Chưa xác nhận phân công đang hoạt động. Không thể check-in.'),
               const SizedBox(height: AppSpacing.md),
-              Card(
-                  child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Form(
-                          key: _form,
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Check-in bằng mã đầy đủ',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium),
-                                TextFormField(
-                                    controller: _code,
-                                    enabled: !busy,
-                                    autocorrect: false,
-                                    decoration: const InputDecoration(
-                                        labelText: 'Mã vé EH + 32 ký tự hex'),
-                                    validator: (v) => QrPayloadParser.classify(
-                                                v) ==
-                                            QrPayloadKind.ticketCode
-                                        ? null
-                                        : 'Nhập đúng mã EH đầy đủ; không dùng UUID, mã booking hoặc mã rút gọn.'),
-                                const SizedBox(height: AppSpacing.sm),
-                                AppButton(
-                                    label: 'Kiểm tra và xác nhận mã',
-                                    onPressed: !active || busy
-                                        ? null
-                                        : () {
-                                            if (_form.currentState!
-                                                .validate()) {
-                                              unawaited(_confirm(_code.text));
-                                            }
-                                          }),
-                              ])))),
+              Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    ChoiceChip(
+                        label: const Text('Nhập mã vé'),
+                        selected: !_byCustomer,
+                        onSelected: busy
+                            ? null
+                            : (_) => setState(() => _byCustomer = false)),
+                    ChoiceChip(
+                        label: const Text('Tìm theo khách'),
+                        selected: _byCustomer,
+                        onSelected: busy
+                            ? null
+                            : (_) => setState(() => _byCustomer = true)),
+                  ]),
+              const SizedBox(height: AppSpacing.md),
+              if (!_byCustomer)
+                Card(
+                    child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Form(
+                            key: _form,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Check-in bằng mã đầy đủ',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium),
+                                  const SizedBox(height: AppSpacing.md),
+                                  TextFormField(
+                                      controller: _code,
+                                      enabled: !busy,
+                                      autocorrect: false,
+                                      decoration: const InputDecoration(
+                                          labelText:
+                                              'Nhập hoặc dán mã vé đầy đủ'),
+                                      validator: (v) => QrPayloadParser
+                                                  .classify(v) ==
+                                              QrPayloadKind.ticketCode
+                                          ? null
+                                          : 'Nhập đúng mã EH đầy đủ; không dùng UUID, mã booking hoặc mã rút gọn.'),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  AppButton(
+                                      label: 'Tiếp tục check-in',
+                                      onPressed: !active || busy
+                                          ? null
+                                          : () {
+                                              if (_form.currentState!
+                                                  .validate()) {
+                                                unawaited(_confirm(_code.text));
+                                              }
+                                            }),
+                                ])))),
               if (state.phase == ScanPhase.submitting)
                 const LoadingIndicator(label: 'Đang xác thực vé…'),
               if ([ScanPhase.success, ScanPhase.rejected, ScanPhase.unknown]
@@ -191,130 +215,186 @@ class _ManualTicketLookupScreenState
                 const Text(
                     'Không tự gửi lại. Đối chiếu danh sách vé; trạng thái USED không chứng minh yêu cầu này thành công.'),
               const SizedBox(height: AppSpacing.md),
-              Text('Danh sách vé',
-                  style: Theme.of(context).textTheme.titleMedium),
-              lookup.when(
-                  skipLoadingOnReload: false,
-                  skipLoadingOnRefresh: false,
-                  loading: () => const LoadingIndicator(),
-                  error: (_, __) => ErrorStateWidget(
-                      message:
-                          'Không tải được danh sách vé. Thử tải lại danh sách.',
-                      onRetry: controller.refresh),
-                  data: (data) {
-                    if (data == null) return const SizedBox();
-                    final customers = data.customers
-                        .where((c) => c.matches(_search.text))
-                        .toList();
-                    return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppSearchField(
-                              controller: _search,
-                              hintText: 'Tìm khách theo tên, email, điện thoại',
-                              onChanged: (_) => setState(() {}),
-                              onClear: () {
-                                _search.clear();
-                                setState(() {});
-                              }),
-                          const Text(
-                              'Tìm trong toàn bộ danh sách khách của sự kiện; chọn khách để lọc vé.'),
-                          const SizedBox(height: AppSpacing.sm),
-                          DropdownButtonFormField<int>(
-                              initialValue: f.customerId,
-                              decoration: const InputDecoration(
-                                  labelText: 'Khách hàng'),
-                              isExpanded: true,
-                              items: [
-                                const DropdownMenuItem<int>(
-                                    value: null, child: Text('Tất cả khách')),
-                                for (final c in data.customers.where((c) =>
-                                    customers.contains(c) ||
-                                    c.id == f.customerId))
-                                  DropdownMenuItem(
-                                      value: c.id,
-                                      child: Text(
-                                          '${c.fullName ?? c.email ?? 'Khách'} (#${c.id})',
-                                          overflow: TextOverflow.ellipsis))
-                              ],
-                              onChanged: busy
+              if (_byCustomer) ...[
+                AbsorbPointer(
+                  absorbing: busy,
+                  child: AppSearchField(
+                    controller: _search,
+                    hintText: 'Tên, email hoặc số điện thoại',
+                    onChanged: (_) =>
+                        setState(() => _selectedCustomerId = null),
+                    onClear: () => setState(() {
+                      _search.clear();
+                      _selectedCustomerId = null;
+                    }),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                lookup.when(
+                    skipLoadingOnReload: false,
+                    skipLoadingOnRefresh: false,
+                    loading: () => const LoadingIndicator(),
+                    error: (_, __) => ErrorStateWidget(
+                        message:
+                            'Không tải được danh sách vé. Thử tải lại danh sách.',
+                        onRetry: controller.refresh),
+                    data: (data) {
+                      if (data == null) return const SizedBox();
+                      final customers = data.customers
+                          .where((c) => c.matches(_search.text))
+                          .toList();
+                      if (_search.text.trim().isEmpty) {
+                        return const EmptyStateWidget(
+                            title: 'Tìm khách để xem vé',
+                            message:
+                                'Nhập tên, email hoặc số điện thoại của khách.');
+                      }
+                      if (_selectedCustomerId == null) {
+                        if (customers.isEmpty) {
+                          return const EmptyStateWidget(
+                              title: 'Không tìm thấy khách',
+                              message: 'Kiểm tra lại thông tin tìm kiếm.');
+                        }
+                        return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                  '${customers.length} khách phù hợp · Chọn khách để xem vé'),
+                              const SizedBox(height: AppSpacing.sm),
+                              for (final customer in customers)
+                                Card(
+                                    child: ListTile(
+                                  contentPadding:
+                                      const EdgeInsets.all(AppSpacing.md),
+                                  title: Text(customer.fullName ??
+                                      'Khách hàng #${customer.id}'),
+                                  subtitle: Text([
+                                    if (customer.email != null) customer.email!,
+                                    if (customer.phone != null) customer.phone!,
+                                  ].join('\n')),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: busy
+                                      ? null
+                                      : () {
+                                          FocusScope.of(context).unfocus();
+                                          setState(() => _selectedCustomerId =
+                                              customer.id);
+                                          controller.filters(
+                                              customerId: customer.id);
+                                        },
+                                )),
+                            ]);
+                      }
+                      if (f.customerId != _selectedCustomerId) {
+                        return const SizedBox();
+                      }
+                      return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextButton.icon(
+                              onPressed: busy
                                   ? null
-                                  : (v) => controller.filters(
-                                      customerId: v,
-                                      ticketTypeId: f.ticketTypeId,
-                                      status: f.status)),
-                          const SizedBox(height: AppSpacing.sm),
-                          DropdownButtonFormField<int>(
-                              initialValue: f.ticketTypeId,
-                              decoration:
-                                  const InputDecoration(labelText: 'Loại vé'),
-                              isExpanded: true,
-                              items: [
-                                const DropdownMenuItem<int>(
-                                    value: null, child: Text('Tất cả loại vé')),
-                                for (final t in data.types)
-                                  DropdownMenuItem(
-                                      value: t.id,
-                                      child: Text(t.name,
-                                          overflow: TextOverflow.ellipsis))
+                                  : () => setState(
+                                      () => _selectedCustomerId = null),
+                              icon: const Icon(Icons.person_search),
+                              label: const Text('Chọn khách khác'),
+                            ),
+                            ExpansionTile(
+                              key: ValueKey('filters-$_selectedCustomerId'),
+                              title: const Text('Bộ lọc vé'),
+                              childrenPadding:
+                                  const EdgeInsets.all(AppSpacing.sm),
+                              children: [
+                                DropdownButtonFormField<int>(
+                                    initialValue: f.ticketTypeId,
+                                    decoration: const InputDecoration(
+                                        labelText: 'Loại vé'),
+                                    isExpanded: true,
+                                    items: [
+                                      const DropdownMenuItem<int>(
+                                          value: null,
+                                          child: Text('Tất cả loại vé')),
+                                      for (final t in data.types)
+                                        DropdownMenuItem(
+                                            value: t.id,
+                                            child: Text(t.name,
+                                                overflow:
+                                                    TextOverflow.ellipsis))
+                                    ],
+                                    onChanged: busy
+                                        ? null
+                                        : (v) => controller.filters(
+                                            customerId: f.customerId,
+                                            ticketTypeId: v,
+                                            status: f.status)),
+                                const SizedBox(height: AppSpacing.sm),
+                                DropdownButtonFormField<String>(
+                                    initialValue: f.status,
+                                    decoration: const InputDecoration(
+                                        labelText: 'Trạng thái'),
+                                    items: [
+                                      const DropdownMenuItem<String>(
+                                          value: null,
+                                          child: Text('Tất cả trạng thái')),
+                                      for (final s in [
+                                        'VALID',
+                                        'USED',
+                                        'CANCELLED'
+                                      ])
+                                        DropdownMenuItem(
+                                            value: s,
+                                            child:
+                                                Text(staffTicketStatusLabel(s)))
+                                    ],
+                                    onChanged: busy
+                                        ? null
+                                        : (v) => controller.filters(
+                                            customerId: f.customerId,
+                                            ticketTypeId: f.ticketTypeId,
+                                            status: v)),
                               ],
-                              onChanged: busy
-                                  ? null
-                                  : (v) => controller.filters(
-                                      customerId: f.customerId,
-                                      ticketTypeId: v,
-                                      status: f.status)),
-                          const SizedBox(height: AppSpacing.sm),
-                          DropdownButtonFormField<String>(
-                              initialValue: f.status,
-                              decoration: const InputDecoration(
-                                  labelText: 'Trạng thái'),
-                              items: [
-                                const DropdownMenuItem<String>(
-                                    value: null,
-                                    child: Text('Tất cả trạng thái')),
-                                for (final s in ['VALID', 'USED', 'CANCELLED'])
-                                  DropdownMenuItem(value: s, child: Text(s))
-                              ],
-                              onChanged: busy
-                                  ? null
-                                  : (v) => controller.filters(
-                                      customerId: f.customerId,
-                                      ticketTypeId: f.ticketTypeId,
-                                      status: v)),
-                          if (data.page.items.isEmpty)
-                            const EmptyStateWidget(
-                                title: 'Không có vé phù hợp',
-                                message: 'Thử thay đổi bộ lọc.'),
-                          for (final ticket in data.page.items)
-                            StaffTicketListTile(
-                                ticket: ticket,
-                                onConfirm: !active || busy
-                                    ? null
-                                    : () => _confirm(ticket.ticketCode,
-                                        description:
-                                            '${ticket.customerName ?? ''}\n${ticket.ticketTypeName}\nTrạng thái lúc tải: ${ticket.status}')),
-                          Text(
-                              'Trang ${data.page.totalPages == 0 ? 0 : data.page.page + 1}/${data.page.totalPages} · ${data.page.totalElements} vé'),
-                          Wrap(spacing: AppSpacing.sm, children: [
-                            AppButton(
-                                label: 'Trang trước',
-                                onPressed: busy || data.page.page == 0
-                                    ? null
-                                    : () =>
-                                        controller.page(data.page.page - 1)),
-                            AppButton(
-                                label: 'Trang sau',
-                                onPressed: busy || !data.page.hasNext
-                                    ? null
-                                    : () =>
-                                        controller.page(data.page.page + 1)),
-                            AppButton(
-                                label: 'Tải lại danh sách',
-                                onPressed: busy ? null : controller.refresh)
-                          ]),
-                        ]);
-                  }),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            if (data.page.items.isEmpty)
+                              const EmptyStateWidget(
+                                  title: 'Không có vé phù hợp',
+                                  message: 'Thử thay đổi bộ lọc.'),
+                            for (final ticket in data.page.items)
+                              StaffTicketListTile(
+                                  key: ValueKey(ticket.ticketId),
+                                  ticket: ticket,
+                                  onConfirm: !active || busy
+                                      ? null
+                                      : () => _confirm(ticket.ticketCode,
+                                          description:
+                                              '${ticket.customerName ?? ''}\n${ticket.ticketTypeName}\nTrạng thái lúc tải: ${ticket.status}')),
+                            Text(
+                                'Trang ${data.page.totalPages == 0 ? 0 : data.page.page + 1}/${data.page.totalPages} · ${data.page.totalElements} vé'),
+                            const SizedBox(height: AppSpacing.md),
+                            Wrap(
+                                spacing: AppSpacing.sm,
+                                runSpacing: AppSpacing.sm,
+                                children: [
+                                  AppButton(
+                                      label: 'Trang trước',
+                                      onPressed: busy || data.page.page == 0
+                                          ? null
+                                          : () => controller
+                                              .page(data.page.page - 1)),
+                                  AppButton(
+                                      label: 'Trang sau',
+                                      onPressed: busy || !data.page.hasNext
+                                          ? null
+                                          : () => controller
+                                              .page(data.page.page + 1)),
+                                  AppButton(
+                                      label: 'Tải lại danh sách',
+                                      onPressed:
+                                          busy ? null : controller.refresh)
+                                ]),
+                          ]);
+                    }),
+              ],
             ])));
   }
 }
