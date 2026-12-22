@@ -5,6 +5,6 @@ abstract final class EnvConfig {
   /// The value must be an origin without an /api suffix or credentials.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: 'http://192.168.0.103:8080',
   );
 }

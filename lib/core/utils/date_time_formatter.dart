@@ -34,6 +34,14 @@ DateTime parseBackendUtc(String value) {
 String formatGmt7(DateTime instant, {String pattern = 'dd/MM/yyyy HH:mm'}) =>
     DateFormat(pattern).format(instant.toUtc().add(const Duration(hours: 7)));
 
+/// The current staff native-projection endpoints return GMT+7 wall time without
+/// an offset. Other endpoints (including check-in results) still return UTC.
+/// Preserve explicit offsets so they are never applied twice.
+DateTime parseBackendStaffTime(String value) {
+  final hasOffset = RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(value);
+  return parseBackendUtc(hasOffset ? value : '$value+07:00');
+}
+
 /// Display hint only. A zero duration requires server status reconciliation.
 Duration remainingUntil(DateTime deadline, {required DateTime now}) {
   final remaining = deadline.toUtc().difference(now.toUtc());
