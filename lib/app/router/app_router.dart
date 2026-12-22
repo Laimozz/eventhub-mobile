@@ -19,6 +19,7 @@ import '../../features/tickets/presentation/screens/my_tickets_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/domain/models/auth_state.dart';
 import '../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
@@ -46,7 +47,6 @@ import '../../features/booking/presentation/screens/ticket_selection_screen.dart
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh();
-  ref.listen(authControllerProvider, (_, __) => refresh.changed());
   final router = GoRouter(
     initialLocation: AppRoute.splash.path,
     observers: [appRouteObserver],
@@ -170,12 +170,78 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 }),
     ],
   );
+  ref.listen(authControllerProvider,
+      (_, auth) => _syncAuthNavigation(router, refresh, auth));
   ref.onDispose(() {
     router.dispose();
     refresh.dispose();
   });
   return router;
 });
+
+bool _anyMatch(
+    List<RouteMatchBase> matches, bool Function(RouteMatchBase) predicate) {
+  for (final match in matches) {
+    if (predicate(match)) return true;
+    if (match is ShellRouteMatch && _anyMatch(match.matches, predicate)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _hasImperativeMatch(RouteMatchList list) =>
+    _anyMatch(list.matches, (match) => match is ImperativeRouteMatch);
+
+bool _hasDisallowedMatch(AuthState auth, RouteMatchList list) =>
+    list.isNotEmpty &&
+    (redirectFor(auth, list.uri) != null ||
+        _anyMatch(
+            list.matches,
+            (match) =>
+                match is ImperativeRouteMatch &&
+                redirectFor(auth, match.matches.uri) != null));
+
+void _syncAuthNavigation(
+    GoRouter router, _RouterRefresh refresh, AuthState auth) {
+  final info = router.routeInformationProvider.value;
+  final pending = info.state;
+  if (pending is RouteInformationState) {
+    if (pending.type != NavigatingType.go) {
+      final base = pending.baseRouteMatchList;
+      final topPendingUri = pending.type == NavigatingType.restore &&
+              base != null &&
+              base.lastOrNull is ImperativeRouteMatch
+          ? (base.last as ImperativeRouteMatch).matches.uri
+          : info.uri;
+      final target = redirectFor(auth, topPendingUri);
+      if (target != null) {
+        router.go(target);
+        return;
+      }
+      if (base != null && _hasDisallowedMatch(auth, base)) {
+        router.go(topPendingUri.toString());
+        return;
+      }
+    }
+    refresh.changed();
+    return;
+  }
+  final current = router.routerDelegate.currentConfiguration;
+  if (current.isEmpty || !_hasImperativeMatch(current)) {
+    refresh.changed();
+    return;
+  }
+  final topUri = router.state.uri;
+  final target = redirectFor(auth, topUri);
+  if (target != null) {
+    router.go(target);
+  } else if (_hasDisallowedMatch(auth, current)) {
+    router.go(topUri.toString());
+  } else {
+    refresh.changed();
+  }
+}
 
 void routerHome(Ref ref) => ref
     .read(appRouterProvider)

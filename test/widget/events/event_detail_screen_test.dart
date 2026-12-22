@@ -1,4 +1,6 @@
 import 'package:eventhub_mobile/features/booking/data/booking_repository_impl.dart';
+import 'package:eventhub_mobile/features/booking/presentation/controllers/ticket_selection_controller.dart';
+import 'package:eventhub_mobile/features/booking/presentation/screens/ticket_selection_screen.dart';
 import '../../support/booking_fixtures.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -8,19 +10,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eventhub_mobile/app/app.dart';
 import 'package:eventhub_mobile/app/router/app_router.dart';
 import 'package:eventhub_mobile/core/errors/exceptions.dart';
+import 'package:eventhub_mobile/core/network/api_client.dart';
 import 'package:eventhub_mobile/core/widgets/app_button.dart';
 import 'package:eventhub_mobile/core/widgets/loading_indicator.dart';
 import 'package:eventhub_mobile/features/events/data/event_repository_impl.dart';
 import 'package:eventhub_mobile/features/events/domain/models/event_detail.dart';
 import 'package:eventhub_mobile/features/events/presentation/controllers/event_detail_controller.dart';
 import 'package:eventhub_mobile/features/events/presentation/widgets/event_card.dart';
+import 'package:eventhub_mobile/features/auth/data/auth_repository_impl.dart';
 import 'package:eventhub_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:eventhub_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:eventhub_mobile/features/auth/domain/models/auth_state.dart';
 import 'package:eventhub_mobile/features/auth/domain/models/user.dart';
 import 'package:eventhub_mobile/features/auth/domain/models/user_role.dart';
 import '../../support/detail_fixtures.dart';
+import '../../unit/core/auth_interceptor_test.dart' show makeClient;
+import '../../unit/core/network_error_test.dart' show FakeAdapter, response;
 import '../../unit/router/app_router_test.dart' show TestAuth;
+import '../auth/login_screen_test.dart' show FormRepository, fillLogin;
 
 void main() {
   setUpAll(() async {
@@ -286,4 +293,57 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+      'guest buy ticket redirects to login and navigates to ticket selection after login',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final eventRepo = DetailRepository();
+    final bookingRepo = FixtureBookingRepository()..tickets = [bookingTicket()];
+    final authRepo = FormRepository();
+    final client = makeClient(FakeAdapter((_) async => response('', 204)));
+    final c = ProviderContainer(overrides: [
+      apiClientProvider.overrideWithValue(client),
+      authRepositoryProvider.overrideWithValue(authRepo),
+      bookingRepositoryProvider.overrideWithValue(bookingRepo),
+      bookingClockProvider.overrideWithValue(() => bookingNow),
+      eventRepositoryProvider.overrideWithValue(eventRepo),
+      eventClockProvider.overrideWithValue(() => detailNow),
+    ]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const EventHubApp()));
+    await tester.pumpAndSettle();
+
+    // Start from Home as guest, open event detail, then tap Buy Ticket CTA.
+    final eventTitle = find.text('Đêm nhạc bên sông').first;
+    await tester.ensureVisible(eventTitle);
+    await tester.pumpAndSettle();
+    await tester.tap(eventTitle);
+    await tester.pumpAndSettle();
+    expect(find.text('Sự kiện 42'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(AppButton, 'Mua vé ngay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(tester.widget<LoginScreen>(find.byType(LoginScreen)).from,
+        '/customer/events/42/select-tickets');
+
+    // Submit login form and verify navigation lands on TicketSelectionScreen.
+    await fillLogin(tester);
+    final loginButton = find.widgetWithText(AppButton, 'Đăng nhập');
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(TicketSelectionScreen), findsOneWidget);
+    expect(find.text('Chọn vé'), findsOneWidget);
+    expect(c.read(appRouterProvider).routeInformationProvider.value.uri.path,
+        '/customer/events/42/select-tickets');
+    expect(bookingRepo.calls, [42]);
+  });
 }

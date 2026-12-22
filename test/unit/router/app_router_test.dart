@@ -610,4 +610,84 @@ void main() {
     await logout;
     expect(auth.acceptVerifiedUser(user, result.requestOptions), isFalse);
   });
+
+  testWidgets(
+      'pushed login from public base route redirects to target or role landing after auth',
+      (tester) async {
+    for (final (role, expectedPath) in [
+      (UserRole.customer, '/customer/events/42/select-tickets'),
+      (UserRole.staff, '/staff/events'),
+      (UserRole.organizer, '/organizer/wallet'),
+      (UserRole.admin, '/admin/events/pending'),
+    ]) {
+      final c = await mount(tester, guest);
+      await tester.pumpAndSettle();
+      final router = c.read(appRouterProvider);
+      unawaited(router.push<void>('/customer/events/42'));
+      await tester.pumpAndSettle();
+      unawaited(router.push<void>('/customer/events/42/select-tickets'));
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+          '/login');
+      expect(router.state.uri.queryParameters['from'],
+          '/customer/events/42/select-tickets');
+
+      (c.read(authControllerProvider.notifier) as TestAuth).emit(signed(role));
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path, expectedPath);
+      expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+          expectedPath);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets(
+      'session expiry on pushed private route over public base immediately clears private stack',
+      (tester) async {
+    final c = await mount(tester, signed(UserRole.customer));
+    await tester.pumpAndSettle();
+    final router = c.read(appRouterProvider);
+    expect(router.routeInformationProvider.value.uri.path, '/customer/home');
+    unawaited(router.push<void>('/customer/events/42'));
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/customer/events/42/select-tickets'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/customer/events/42/select-tickets');
+
+    c.read(sessionInvalidatedEventProvider.notifier).state++;
+    await tester.pumpAndSettle();
+
+    expect(router.routeInformationProvider.value.uri.path, '/login');
+    expect(router.routeInformationProvider.value.uri.queryParameters['from'],
+        '/customer/events/42/select-tickets');
+    expect(router.canPop(), isFalse);
+    expect(find.text('Chọn vé'), findsNothing);
+  });
+
+  testWidgets(
+      'same-role profile identity update preserves imperative back stack',
+      (tester) async {
+    final c = await mount(tester, signed(UserRole.customer));
+    await tester.pumpAndSettle();
+    final router = c.read(appRouterProvider);
+    router.go('/customer/profile');
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/common/profile/edit'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/common/profile/edit');
+    expect(router.canPop(), isTrue);
+
+    (c.read(authControllerProvider.notifier) as TestAuth).emit(
+        const AuthState.authenticated(
+            User(id: 1, role: UserRole.customer, fullName: 'Updated Name')));
+    await tester.pumpAndSettle();
+
+    expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/common/profile/edit');
+    expect(router.canPop(), isTrue);
+  });
 }
