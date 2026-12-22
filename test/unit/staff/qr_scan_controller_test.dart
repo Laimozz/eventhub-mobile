@@ -187,4 +187,44 @@ void main() {
     await n.detect(qaCode);
     expect(c.read(qrScanControllerProvider(42)).phase, ScanPhase.unknown);
   });
+
+  for (final name in [null, '', '   ']) {
+    test('successful UUID check-in with attendeeName=$name stays successful',
+        () async {
+      const token = '4b26886a-6635-4ba8-b99c-875874defcd3';
+      final adapter = FakeAdapter((_) async =>
+          response(jsonEncode({...checkInJson(), 'attendeeName': name}), 200));
+      final client = ApiClient(
+          baseUrl: 'http://localhost:8080',
+          cookieJar: CookieJar(),
+          adapter: adapter,
+          enableSession: false);
+      addTearDown(client.close);
+      final c = ProviderContainer(overrides: [
+        apiClientProvider.overrideWithValue(client),
+        authControllerProvider
+            .overrideWith(() => TestAuth(signed(UserRole.staff)))
+      ]);
+      addTearDown(c.dispose);
+      final controller = c.read(qrScanControllerProvider(42).notifier);
+      controller.start();
+      await controller.detect(token);
+      final state = c.read(qrScanControllerProvider(42));
+      expect(state.phase, ScanPhase.success);
+      expect(state.result?.attendeeName, 'Khán giả');
+      expect(state.result?.ticketCode, qaCode);
+      controller.start();
+      await controller.detect(token);
+      expect(adapter.requests.length, 1);
+    });
+  }
+
+  for (final field in ['success', 'ticketId', 'ticketCode', 'checkedInAt']) {
+    test('missing $field still rejects an incomplete check-in response', () {
+      expect(
+          () => StaffCheckInResult.fromJson(
+              {...checkInJson(), 'attendeeName': null, field: null}),
+          throwsFormatException);
+    });
+  }
 }

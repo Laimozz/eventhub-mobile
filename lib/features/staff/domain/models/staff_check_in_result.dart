@@ -7,7 +7,7 @@ class StaffCheckInResult {
         message = _text(json['message']),
         ticketId = _id(json['ticketId']),
         ticketCode = _code(json['ticketCode']),
-        attendeeName = _text(json['attendeeName']),
+        attendeeName = _attendeeName(json['attendeeName']),
         ticketType = _text(json['ticketType']),
         checkedInAt = parseBackendUtc(_text(json['checkedInAt']));
   final bool success;
@@ -24,6 +24,13 @@ class StaffCheckInResult {
       throw const FormatException('Missing check-in field');
     }
     return v;
+  }
+
+  // users.full_name is nullable. Missing display metadata must not turn a
+  // confirmed check-in into an unknown mutation outcome.
+  static String _attendeeName(Object? v) {
+    if (v == null || (v is String && v.trim().isEmpty)) return 'Khán giả';
+    return _text(v);
   }
 
   static int _id(Object? v) {
